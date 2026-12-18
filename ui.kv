@@ -1,0 +1,175 @@
+#:kivy 2.3.0
+
+MDScreen:
+    md_bg_color: app.background_color
+
+    MDBoxLayout:
+        orientation: "vertical"
+
+        MDTopAppBar:
+            title: "Autorisations · Djidja"
+            elevation: 0
+            md_bg_color: app.primary_color
+            specific_text_color: "white"
+            right_action_items: [["folder-open-outline", lambda x: app.ouvrir_document()]]
+
+        MDBoxLayout:
+            size_hint_y: None
+            height: "3dp"
+
+            MDBoxLayout:
+                md_bg_color: "#008751"
+
+            MDBoxLayout:
+                md_bg_color: "#FCD116"
+
+            MDBoxLayout:
+                md_bg_color: "#E8112D"
+
+        ScrollView:
+            do_scroll_x: False
+            bar_width: "3dp"
+            scroll_type: ["bars", "content"]
+
+            MDBoxLayout:
+                id: form_box
+                orientation: "vertical"
+                adaptive_height: True
+                padding: "16dp", "18dp", "16dp", "18dp"
+                spacing: "14dp"
+
+                MDCard:
+                    orientation: "vertical"
+                    adaptive_height: True
+                    padding: "18dp"
+                    radius: [18, 18, 18, 18]
+                    elevation: 1
+                    md_bg_color: app.hero_color
+
+                    MDLabel:
+                        text: "MAIRIE DE DJIDJA  ·  SERVICE ADMINISTRATIF"
+                        font_size: "11sp"
+                        bold: True
+                        adaptive_height: True
+                        theme_text_color: "Custom"
+                        text_color: app.hero_kicker_color
+
+                    MDLabel:
+                        text: "Préparer une autorisation"
+                        font_size: "22sp"
+                        bold: True
+                        adaptive_height: True
+                        theme_text_color: "Custom"
+                        text_color: app.hero_text_color
+
+                    MDLabel:
+                        text: "Remplissez les informations, puis créez votre document Word."
+                        font_size: "14sp"
+                        adaptive_height: True
+                        theme_text_color: "Custom"
+                        text_color: app.hero_muted_color
+
+                    MDFlatButton:
+                        id: interface_button
+                        text: "Changer d’interface"
+                        theme_text_color: "Custom"
+                        text_color: app.highlight_color
+                        on_release: app.open_interface_menu()
+
+                MDCard:
+                    orientation: "vertical"
+                    adaptive_height: True
+                    padding: "16dp"
+                    spacing: "8dp"
+                    radius: [16, 16, 16, 16]
+                    elevation: 1
+                    md_bg_color: app.surface_color
+
+                    MDLabel:
+                        text: "01  ·  TYPE DE DOCUMENT"
+                        font_size: "12sp"
+                        bold: True
+                        adaptive_height: True
+                        theme_text_color: "Custom"
+                        text_color: app.accent_color
+
+                    MDDropDownItem:
+                        id: type_item
+                        text: app.type_label
+                        on_release: app.open_type_menu()
+
+                MDCard:
+                    id: include_box
+                    orientation: "vertical"
+                    adaptive_height: True
+                    padding: "12dp"
+                    spacing: "4dp"
+                    radius: [16, 16, 16, 16]
+                    elevation: 0
+                    md_bg_color: app.highlight_surface
+
+                MDBoxLayout:
+                    orientation: "vertical"
+                    adaptive_height: True
+                    spacing: "4dp"
+                    padding: "2dp", "2dp"
+
+                    MDLabel:
+                        text: "02  ·  INFORMATIONS À RENSEIGNER"
+                        font_size: "12sp"
+                        bold: True
+                        adaptive_height: True
+                        theme_text_color: "Custom"
+                        text_color: app.text_color
+
+                    MDLabel:
+                        text: "Les champs marqués comme facultatifs peuvent rester vides."
+                        font_size: "13sp"
+                        adaptive_height: True
+                        theme_text_color: "Custom"
+                        text_color: app.muted_color
+
+                MDBoxLayout:
+                    id: fields_box
+                    orientation: "vertical"
+                    adaptive_height: True
+                    spacing: "14dp"
+
+                MDLabel:
+                    id: status_label
+                    text: app.status_text
+                    adaptive_height: True
+                    theme_text_color: "Custom"
+                    text_color: app.accent_color
+                    font_size: "13sp"
+
+        MDBoxLayout:
+            orientation: "vertical"
+            size_hint_y: None
+            height: "94dp"
+            padding: "16dp", "8dp", "16dp", "12dp"
+            spacing: "8dp"
+            md_bg_color: app.surface_color
+
+            MDBoxLayout:
+                spacing: "10dp"
+
+                MDRaisedButton:
+                    text: "Générer le document Word"
+                    font_size: "14sp"
+                    md_bg_color: app.action_color
+                    on_release: app.generer()
+
+                MDIconButton:
+                    icon: "folder-open-outline"
+                    theme_icon_color: "Custom"
+                    icon_color: app.primary_color
+                    on_release: app.ouvrir_document()
+
+            MDLabel:
+                text: "Vos documents restent modifiables après génération."
+                font_size: "11sp"
+                halign: "center"
+                adaptive_height: True
+                theme_text_color: "Custom"
+                text_color: app.muted_color
