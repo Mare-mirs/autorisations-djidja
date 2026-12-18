@@ -38,9 +38,8 @@ MDScreen:
                 padding: "16dp", "18dp", "16dp", "18dp"
                 spacing: "14dp"
 
-                MDCard:
+                AdaptiveCard:
                     orientation: "vertical"
-                    adaptive_height: True
                     padding: "18dp"
                     radius: [18, 18, 18, 18]
                     elevation: 1
@@ -76,9 +75,8 @@ MDScreen:
                         text_color: app.highlight_color
                         on_release: app.open_interface_menu()
 
-                MDCard:
+                AdaptiveCard:
                     orientation: "vertical"
-                    adaptive_height: True
                     padding: "16dp"
                     spacing: "8dp"
                     radius: [16, 16, 16, 16]
@@ -98,10 +96,9 @@ MDScreen:
                         text: app.type_label
                         on_release: app.open_type_menu()
 
-                MDCard:
+                AdaptiveCard:
                     id: include_box
                     orientation: "vertical"
-                    adaptive_height: True
                     padding: "12dp"
                     spacing: "4dp"
                     radius: [16, 16, 16, 16]
