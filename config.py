@@ -36,6 +36,7 @@ def trouver_ressource(nom: str) -> Path:
     candidats = [
         _MEIPASS / "ressources" / nom,
         RACINE / "ressources" / nom,
+        RACINE / nom,
         Path(__file__).resolve().parent / "ressources" / nom,
     ]
     for chemin in candidats:
@@ -62,4 +63,5 @@ def dossier_sorties_defaut() -> Path:
 
 ENTETE = trouver_ressource("entete.docx")
 DOSSIER_SORTIES = dossier_sorties_defaut()
-LOG_FICHIER = RACINE / "erreur.log"
+# Android: le dossier de l'app est en lecture seule, le journal va dans le stockage privé.
+LOG_FICHIER = (DOSSIER_SORTIES / "erreur.log") if PLATFORM == "android" else (RACINE / "erreur.log")
