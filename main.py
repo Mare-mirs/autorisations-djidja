@@ -112,6 +112,17 @@ INTERFACES = {
 }
 
 
+class AdaptiveCard(MDCard):
+    """MDCard dont la hauteur suit son contenu (adaptive_height n'existe pas sur MDCard)."""
+
+    def __init__(self, **kwargs):
+        kwargs.pop("adaptive_height", None)
+        super().__init__(**kwargs)
+        self.size_hint_y = None
+        self.height = self.minimum_height
+        self.bind(minimum_height=self.setter("height"))
+
+
 class FieldRow(MDBoxLayout):
     """Une ligne de formulaire (libellé + champ + action optionnelle)."""
 
@@ -409,9 +420,8 @@ class AutorisationsApp(MDApp):
         self._fields = {}
         for index, (titre, champs) in enumerate(self._iter_fields(), start=1):
             accent = self._section_accents[(index - 1) % len(self._section_accents)]
-            card = MDCard(
+            card = AdaptiveCard(
                 orientation="vertical",
-                adaptive_height=True,
                 padding="0dp",
                 radius=[16, 16, 16, 16],
                 elevation=1,
@@ -527,9 +537,14 @@ class AutorisationsApp(MDApp):
             self._show_dialog("Erreur", f"La génération a échoué :\n{e}")
 
     def ouvrir_document(self) -> None:
-        start = str(moteur.DOSSIER_SORTIES if moteur.DOSSIER_SORTIES.exists() else moteur.RACINE)
+        moteur.DOSSIER_SORTIES.mkdir(parents=True, exist_ok=True)
+        start = str(moteur.DOSSIER_SORTIES)
         if not self._file_manager:
-            self._file_manager = MDFileManager(exit_manager=self._close_file_manager, select_path=self._select_file)
+            self._file_manager = MDFileManager(
+                exit_manager=self._close_file_manager,
+                select_path=self._select_file,
+                ext=[".docx", ".json"],
+            )
         self._file_manager.show(start)
 
     def _close_file_manager(self, *args) -> None:
