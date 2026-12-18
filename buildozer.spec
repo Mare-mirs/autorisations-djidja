@@ -20,7 +20,7 @@ android.archs = arm64-v8a, armeabi-v7a
 android.permissions = READ_EXTERNAL_STORAGE,WRITE_EXTERNAL_STORAGE
 android.enable_androidx = True
 
-p4a.branch = v2024.01.21
+p4a.branch = v2023.09.16
 
 [buildozer]
 log_level = 2
