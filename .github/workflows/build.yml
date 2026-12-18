@@ -20,13 +20,26 @@ jobs:
           sudo apt-get install -y git zip unzip autoconf automake libtool pkg-config zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo5 cmake libffi-dev libssl-dev build-essential ccache
       - name: Installer Buildozer
         run: pip install buildozer "cython<3" virtualenv
+      - name: Préparer le SDK Android (version stable)
+        run: |
+          SDK=$HOME/android-sdk
+          mkdir -p $SDK && cd $SDK
+          curl -sLo cmdline.zip https://dl.google.com/android/repository/commandlinetools-linux-6514223_latest.zip
+          unzip -q cmdline.zip
+          yes | $SDK/tools/bin/sdkmanager --sdk_root=$SDK --licenses > /dev/null || true
+          $SDK/tools/bin/sdkmanager --sdk_root=$SDK "platform-tools" "build-tools;34.0.0" "platforms;android-34"
+          ls $SDK/build-tools
+      - name: Configurer Buildozer pour ce SDK
+        run: |
+          sed -i '/^\[app\]/a android.sdk_path = /home/runner/android-sdk\nandroid.skip_update = True' buildozer.spec
+          head -5 buildozer.spec
       - name: Cache Buildozer
         uses: actions/cache@v4
         with:
           path: |
             ~/.buildozer
             .buildozer
-          key: buildozer-${{ hashFiles('buildozer.spec') }}
+          key: buildozer-v2-${{ hashFiles('buildozer.spec') }}
       - name: Compiler l'APK
         run: buildozer -v android debug
       - uses: actions/upload-artifact@v4
