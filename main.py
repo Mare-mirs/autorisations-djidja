@@ -209,7 +209,7 @@ class AutorisationsApp(MDApp):
 
             texte = "ERREUR AU DEMARRAGE (envoyer une capture d'ecran)\n\n" + traceback.format_exc()
             vue = ScrollView()
-            label = Label(text=texte, size_hint_y=None, font_size="11sp", halign="left", valign="top")
+            label = Label(text=texte, size_hint_y=None, font_size="11sp", halign="left", valign="top", color=(0, 0, 0, 1))
             label.bind(width=lambda *_: setattr(label, "text_size", (label.width - 20, None)))
             label.bind(texture_size=lambda *_: setattr(label, "height", label.texture_size[1] + 20))
             vue.add_widget(label)
