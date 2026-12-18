@@ -41,8 +41,27 @@ jobs:
             .buildozer
           key: buildozer-v3-${{ hashFiles('buildozer.spec') }}
       - name: Compiler l'APK
-        run: buildozer -v android debug
+        run: |
+          set -o pipefail
+          buildozer -v android debug 2>&1 | tee build.log
+      - name: Résumé de l'erreur
+        if: failure()
+        run: |
+          sed -r 's/\x1B\[[0-9;]*[A-Za-z]//g' build.log > clean.log
+          {
+            echo '## Lignes contenant une erreur'
+            echo '```'
+            grep -n -iE "error|failed|exception|not found|cannot" clean.log | grep -v "Werror" | tail -25
+            echo '```'
+            echo '## 40 dernieres lignes'
+            echo '```'
+            tail -40 clean.log | cut -c1-300
+            echo '```'
+          } >> $GITHUB_STEP_SUMMARY
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
-          name: apk-autorisations
-          path: bin/*.apk
+          name: journal-et-apk
+          path: |
+            bin/*.apk
+            build.log
