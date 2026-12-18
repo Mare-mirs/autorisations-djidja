@@ -27,7 +27,7 @@ jobs:
           curl -sLo cmdline.zip https://dl.google.com/android/repository/commandlinetools-linux-6514223_latest.zip
           unzip -q cmdline.zip
           yes | $SDK/tools/bin/sdkmanager --sdk_root=$SDK --licenses > /dev/null || true
-          $SDK/tools/bin/sdkmanager --sdk_root=$SDK "platform-tools" "build-tools;34.0.0" "platforms;android-34"
+          $SDK/tools/bin/sdkmanager --sdk_root=$SDK "platform-tools" "build-tools;33.0.2" "platforms;android-33"
           ls $SDK/build-tools
       - name: Configurer Buildozer pour ce SDK
         run: |
@@ -39,7 +39,7 @@ jobs:
           path: |
             ~/.buildozer
             .buildozer
-          key: buildozer-v2-${{ hashFiles('buildozer.spec') }}
+          key: buildozer-v3-${{ hashFiles('buildozer.spec') }}
       - name: Compiler l'APK
         run: buildozer -v android debug
       - uses: actions/upload-artifact@v4
