@@ -146,7 +146,7 @@ class FieldRow(MDBoxLayout):
         self.input.line_color_normal = app.border_color
         self.input.line_color_focus = app.action_color
         self.input.helper_text = champ.aide or ""
-        self.input.helper_text_mode = "on_focus" if champ.aide else "none"
+        self.input.helper_text_mode = "on_focus"
         row.add_widget(self.input)
 
         if champ.genre == "date":
@@ -200,6 +200,22 @@ class AutorisationsApp(MDApp):
     border_color = StringProperty("#d5e0d7")
 
     def build(self):
+        try:
+            return self._build_ui()
+        except Exception:
+            import traceback
+            from kivy.uix.label import Label
+            from kivy.uix.scrollview import ScrollView
+
+            texte = "ERREUR AU DEMARRAGE (envoyer une capture d'ecran)\n\n" + traceback.format_exc()
+            vue = ScrollView()
+            label = Label(text=texte, size_hint_y=None, font_size="11sp", halign="left", valign="top")
+            label.bind(width=lambda *_: setattr(label, "text_size", (label.width - 20, None)))
+            label.bind(texture_size=lambda *_: setattr(label, "height", label.texture_size[1] + 20))
+            vue.add_widget(label)
+            return vue
+
+    def _build_ui(self):
         self.title = "Autorisations Mairie Djidja"
         self.theme_cls.primary_palette = "Green"
         self.theme_cls.theme_style = "Light"
