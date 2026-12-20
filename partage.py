@@ -2,19 +2,19 @@ from __future__ import annotations
 
 """Partage / ouverture de fichiers sur Android.
 
-Séparé de l'UI pour simplifier les corrections.
+Séparé de l'UI pour simplifier les corrections. Le sélecteur Android propose
+WhatsApp, e-mail, Drive, etc.
 """
 from pathlib import Path
 
 from config import PLATFORM
 from stockage import copier_vers_telechargements
 
+MIME_DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 
-def partager_docx(chemin: Path) -> tuple[bool, str]:
-    """Partage un .docx sur Android. Retourne (ok, message).
 
-    Sur desktop: ne fait rien.
-    """
+def partager_fichier(chemin: Path, mime: str = MIME_DOCX) -> tuple[bool, str]:
+    """Partage un fichier sur Android. Retourne (ok, message). Desktop: ne fait rien."""
     chemin = Path(chemin)
     if PLATFORM != "android":
         return False, ""
@@ -33,7 +33,7 @@ def partager_docx(chemin: Path) -> tuple[bool, str]:
         uri = FileProvider.getUriForFile(context, authority, file_obj)
 
         intent = Intent(Intent.ACTION_SEND)
-        intent.setType("application/vnd.openxmlformats-officedocument.wordprocessingml.document")
+        intent.setType(mime)
         intent.putExtra(Intent.EXTRA_STREAM, uri)
         intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
 
@@ -45,3 +45,7 @@ def partager_docx(chemin: Path) -> tuple[bool, str]:
         if copie:
             return True, f"Fichier copié dans {copie}"
         return False, "Partage Android indisponible sur cet appareil/build."
+
+
+def partager_docx(chemin: Path) -> tuple[bool, str]:
+    return partager_fichier(chemin, MIME_DOCX)

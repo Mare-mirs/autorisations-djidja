@@ -249,7 +249,7 @@ class TextField3D(BoxLayout):
     """Libellé + zone de saisie + puces de suggestions (noms béninois, lieux…)."""
 
     def __init__(self, champ, accent, value="", on_change=None, on_validate=None,
-                 on_focus=None, on_pick_date=None, **kw):
+                 on_focus=None, on_pick_date=None, action_icone=None, on_action=None, **kw):
         super().__init__(orientation="vertical", size_hint_y=None, spacing=dp(6), **kw)
         self.bind(minimum_height=self.setter("height"))
         self.champ, self.accent = champ, accent
@@ -281,6 +281,10 @@ class TextField3D(BoxLayout):
         if g == "date" and on_pick_date:
             b = icone_btn("calendar-month", accent)
             b.bind(on_release=lambda *_: on_pick_date(champ.cle))
+            row.add_widget(b)
+        elif action_icone and on_action:
+            b = icone_btn(action_icone, accent)
+            b.bind(on_release=lambda *_: on_action(self))
             row.add_widget(b)
         self.add_widget(row)
 

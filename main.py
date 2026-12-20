@@ -25,10 +25,12 @@ from kivymd.uix.filemanager import MDFileManager
 from kivymd.uix.pickers import MDDatePicker
 from kivymd.uix.snackbar import Snackbar
 
+import ecrans
 import moteur
 import noms_benin
+import outils
 from modeles import AUTORISATIONS, ENSEMBLE, TYPES
-from partage import partager_docx
+from partage import partager_docx, partager_fichier
 from widgets3d import (Chip3D, ChoiceField3D, Raised, TextField3D, Tuile3D,  # noqa: F401  (Raised/Btn3D utilisés dans ui.kv)
                        Btn3D, clair, etiquette, sombre)
 
@@ -113,6 +115,7 @@ class AutorisationsApp(MDApp):
             self._set_status("Brouillon retrouvé : vous pouvez continuer.")
         else:
             self._select_type("retrait", valeurs={})
+        Clock.schedule_once(self._verrou_demarrage, .6)
         return root
 
     # ---------------- utilitaires UI ----------------
@@ -211,8 +214,14 @@ class AutorisationsApp(MDApp):
                 if champ.genre == "choix":
                     w = ChoiceField3D(champ, accent, valeur, on_change=self._changed)
                 else:
+                    icone, action = None, None
+                    if champ.cle == "numero" or champ.cle.startswith("numero_"):
+                        icone, action = "counter", self._numero_auto
+                    elif noms_benin.categorie(champ):
+                        icone, action = "book-open-variant", self._repertoire_depuis_champ
                     w = TextField3D(champ, accent, valeur, on_change=self._changed, on_validate=self._suivant,
-                                    on_focus=self._defiler, on_pick_date=self._open_date_picker)
+                                    on_focus=self._defiler, on_pick_date=self._open_date_picker,
+                                    action_icone=icone, on_action=action)
                     self._order.append(w)
                 self._fields[champ.cle] = w
                 carte.add_widget(w)
@@ -311,16 +320,38 @@ class AutorisationsApp(MDApp):
             else:
                 noms_benin.apprendre(cat, valeur)
 
+    def _inclure(self):
+        return [k for k, c in self._checks.items() if c.selected]
+
     def generer(self):
+        """Valide, affiche l'aperçu (avec alertes), puis génère après confirmation."""
         for w in self._fields.values():
             w.set_error(False)
             if hasattr(w, "input"):
                 w.input.focus = False
+        try:
+            blocs, alertes = outils.apercu(self._type_key, self._collect(), self._inclure())
+        except moteur.ErreurSaisie as e:
+            self._erreur_saisie(e)
+            return
+        except Exception as e:
+            self._show_dialog("Erreur", f"Aperçu impossible :\n{e}")
+            return
+        ecrans.ouvrir_apercu(self.accent, blocs, alertes, self._generer_reel)
+
+    def _erreur_saisie(self, e):
+        w = self._fields.get(getattr(e, "cle", ""))
+        if w:
+            w.set_error(True)
+            Clock.schedule_once(lambda dt: self.root.ids.scroll.scroll_to(w, padding=dp(160), animate=True), .2)
+        self._show_dialog("À corriger", str(e))
+
+    def _generer_reel(self):
         saisie = self._collect()
         try:
             dossier = moteur.DOSSIER_SORTIES
             if self._type_key == "ensemble":
-                retenues = [c for c in AUTORISATIONS if self._checks.get(c) and self._checks[c].selected]
+                retenues = [c for c in AUTORISATIONS if c in self._inclure()]
                 if not retenues:
                     self._show_dialog("Aucune autorisation", "Choisissez au moins une autorisation à générer.")
                     return
@@ -337,11 +368,7 @@ class AutorisationsApp(MDApp):
             if partage:
                 self._toast(partage)
         except moteur.ErreurSaisie as e:
-            w = self._fields.get(getattr(e, "cle", ""))
-            if w:
-                w.set_error(True)
-                Clock.schedule_once(lambda dt: self.root.ids.scroll.scroll_to(w, padding=dp(160), animate=True), .2)
-            self._show_dialog("À corriger", str(e))
+            self._erreur_saisie(e)
         except moteur.ErreurModele as e:
             self._show_dialog("Modèle introuvable", str(e))
         except Exception as e:
@@ -358,6 +385,115 @@ class AutorisationsApp(MDApp):
     def _close_file_manager(self, *args):
         if self._file_manager:
             self._file_manager.close()
+
+    # ---------------- nouvelles fonctions ----------------
+    def _libelles(self):
+        d = {k: v[1] for k, v in TYPES_UI.items()}
+        d.update({"_couleur_" + k: v[0] for k, v in TYPES_UI.items()})
+        return d
+
+    def _numero_auto(self, champ_w):
+        cle = champ_w.champ.cle
+        auto = self._type_key if cle == "numero" else cle[len("numero_"):]
+        n = outils.prochain_numero(auto)
+        champ_w.set_value(str(n))
+        self._toast(f"N° d'ordre proposé : {n} (dernier de l'année + 1)")
+
+    def _repertoire_depuis_champ(self, champ_w):
+        cat = noms_benin.categorie(champ_w.champ)
+        ecrans.ouvrir_repertoire(self.accent, cat, on_pick=lambda v: champ_w._choisir(v))
+
+    def ouvrir_historique(self):
+        ecrans.ouvrir_historique(self.accent, moteur.DOSSIER_SORTIES, self._libelles(),
+                                 self._corriger, self._dupliquer, self._partager_rec)
+
+    def _charger_rec(self, rec, saisie):
+        t = rec.get("type")
+        if t not in TYPES_UI:
+            self._show_dialog("Chargement impossible", f"Type inconnu: {t}")
+            return
+        self._select_type(t, valeurs=saisie, inclure=rec.get("inclure") or None)
+
+    def _corriger(self, rec):
+        self._charger_rec(rec, rec.get("saisie") or {})
+        self._set_status("Document chargé : modifiez puis générez (un nouveau fichier sera créé).")
+
+    def _dupliquer(self, rec):
+        self._charger_rec(rec, outils.pour_duplication(rec.get("saisie") or {}))
+        self._set_status("Copie prête : N° vidés, date de signature = aujourd'hui. Changez ce qui diffère.")
+
+    def _partager_rec(self, rec):
+        ok, msg = partager_docx(rec["_docx_path"])
+        self._toast(msg or "Le partage n'est disponible que sur Android.")
+
+    def ouvrir_menu(self):
+        ecrans.ouvrir_menu(self.accent, [
+            ("Répertoire des noms", "#2563EB", lambda: ecrans.ouvrir_repertoire(self.accent, "nom")),
+            ("Documents générés", "#0F766E", self.ouvrir_historique),
+            ("Ouvrir un fichier…", "#7C3AED", self.ouvrir_document),
+            ("Sauvegarder mes données", "#EA580C", self._sauvegarder),
+            ("Restaurer une sauvegarde", "#DB2777", self._restaurer),
+            ("Code de verrouillage", "#475569", self._gerer_code),
+        ])
+
+    def _sauvegarder(self):
+        try:
+            chemin = outils.sauvegarder(moteur.DOSSIER_SORTIES)
+        except Exception as e:
+            self._show_dialog("Sauvegarde impossible", str(e))
+            return
+        self._show_dialog("Sauvegarde créée", f"{chemin}\n\nGardez ce fichier en lieu sûr (Drive, WhatsApp, ordinateur).")
+        partager_fichier(chemin, "application/zip")
+
+    def _restaurer(self):
+        gestionnaire = MDFileManager(exit_manager=lambda *a: gestionnaire.close(), ext=[".zip"],
+                                     select_path=lambda p: self._restaurer_fichier(p, gestionnaire))
+        debut = outils.dossier_sauvegardes()
+        gestionnaire.show(str(debut if debut.exists() else Path(self.user_data_dir)))
+
+    def _restaurer_fichier(self, chemin, gestionnaire):
+        gestionnaire.close()
+        try:
+            docs, noms = outils.restaurer(Path(chemin), moteur.DOSSIER_SORTIES)
+        except Exception as e:
+            self._show_dialog("Restauration impossible", str(e))
+            return
+        self._show_dialog("Restauration terminée", f"{docs} document(s) et {noms} nom(s) ajoutés.")
+
+    # ---- code de verrouillage
+    def _code_actuel(self):
+        try:
+            return self._settings.get("verrou").get("hash", "")
+        except KeyError:
+            return ""
+
+    def _verrou_demarrage(self, *_):
+        if self._code_actuel():
+            self._demander_code("Application verrouillée", "OUVRIR", annulable=False, apres=lambda: None)
+
+    def _demander_code(self, titre, bouton, annulable, apres):
+        def valider(code):
+            if outils.hacher_code(code) == self._code_actuel():
+                apres()
+                return ""
+            return "Code incorrect."
+        ecrans.saisir_code(self.accent, titre, bouton, valider, annulable=annulable)
+
+    def _gerer_code(self):
+        if self._code_actuel():
+            def retirer():
+                self._settings.delete("verrou")
+                self._toast("Code de verrouillage retiré.")
+            self._demander_code("Retirer le code", "RETIRER", True, retirer)
+        else:
+            def definir(code):
+                if len(code) < 4 or not code.isdigit():
+                    return "Au moins 4 chiffres."
+                self._settings.put("verrou", hash=outils.hacher_code(code))
+                self._toast("Code activé : il sera demandé à chaque ouverture.")
+                return ""
+            ecrans.saisir_code(self.accent, "Choisir un code", "ACTIVER", definir,
+                               consigne="4 chiffres minimum. Si vous l'oubliez, il faudra réinstaller l'app.")
 
     def _select_file(self, path):
         self._close_file_manager()

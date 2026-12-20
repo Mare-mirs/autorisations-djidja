@@ -147,3 +147,55 @@ def apprendre(cat: str, valeur: str) -> None:
             _CHEMIN.write_text(json.dumps(_APPRIS, ensure_ascii=False), encoding="utf-8")
         except Exception:
             pass
+
+
+# --------------------------------------------------------------------------
+# Répertoire : lecture / suppression / sauvegarde
+# --------------------------------------------------------------------------
+def lister(cat: str, filtre: str = "") -> list:
+    """[(valeur, appris)] : vos noms d'abord, puis la base intégrée (filtre = début de mot)."""
+    t = normaliser(filtre)
+    res, vus = [], set()
+    for appris, source in ((True, _APPRIS.get(cat, ())), (False, SEED.get(cat, ()))):
+        for v in source:
+            n = normaliser(v)
+            if n in vus:
+                continue
+            if not t or any(mot.startswith(t) for mot in n.replace("-", " ").split()) or n.startswith(t):
+                res.append((v, appris))
+                vus.add(n)
+    return res
+
+
+def supprimer(cat: str, valeur: str) -> None:
+    """Supprime un nom appris (la base intégrée n'est pas modifiable ici)."""
+    n = normaliser(valeur)
+    _APPRIS[cat] = [x for x in _APPRIS.get(cat, []) if normaliser(x) != n]
+    _ecrire()
+
+
+def donnees_apprises() -> dict:
+    return {k: list(v) for k, v in _APPRIS.items()}
+
+
+def fusionner(data: dict) -> int:
+    """Ajoute des noms appris (restauration d'une sauvegarde). Retourne le nombre ajouté."""
+    ajoutes = 0
+    for cat, valeurs in (data or {}).items():
+        if cat not in SEED or not isinstance(valeurs, list):
+            continue
+        connus = {normaliser(x) for x in _APPRIS.get(cat, [])}
+        for v in reversed(valeurs):
+            if isinstance(v, str) and normaliser(v) not in connus:
+                apprendre(cat, v)
+                ajoutes += 1
+    return ajoutes
+
+
+def _ecrire() -> None:
+    if _CHEMIN:
+        try:
+            _CHEMIN.parent.mkdir(parents=True, exist_ok=True)
+            _CHEMIN.write_text(json.dumps(_APPRIS, ensure_ascii=False), encoding="utf-8")
+        except Exception:
+            pass
