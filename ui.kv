@@ -42,6 +42,12 @@ BoxLayout:
         radius: 0
         depth: dp(6)
 
+        Image:
+            source: app.logo
+            size_hint: None, None
+            size: dp(66), dp(80)
+            pos_hint: {"center_y": .5}
+
         BoxLayout:
             orientation: "vertical"
             Label:
@@ -97,7 +103,7 @@ BoxLayout:
                 text: "1  ·  CHOISISSEZ LE DOCUMENT"
                 font_size: sp(13)
                 bold: True
-                color: hexc("#334155")
+                color: hexc("#44403C")
                 size_hint_y: None
                 height: dp(22)
                 halign: "left"
@@ -141,7 +147,7 @@ BoxLayout:
             text: "NOUVEAU"
             size_hint_x: .26
             font_size_sp: 13
-            face_color: hexc("#64748B")
+            face_color: hexc("#78716C")
             on_release: app.nouveau()
 
         Btn3D:

@@ -1,10 +1,16 @@
 """Écrans secondaires (fenêtres plein écran) : répertoire, documents, aperçu, menu, code."""
 from __future__ import annotations
 
-from kivy.graphics import Color, Rectangle, RoundedRectangle
+from kivy.animation import Animation
+from kivy.clock import Clock
+from kivy.core.image import Image as CoreImage
+from kivy.graphics import Color, Ellipse, Line, Rectangle, RoundedRectangle
+from kivy.graphics.texture import Texture
+from kivy.properties import NumericProperty
 from kivy.metrics import dp, sp
 from kivy.uix.behaviors import ButtonBehavior
 from kivy.uix.boxlayout import BoxLayout
+from kivy.uix.floatlayout import FloatLayout
 from kivy.uix.label import Label
 from kivy.uix.modalview import ModalView
 from kivy.uix.scrollview import ScrollView
@@ -15,7 +21,7 @@ import noms_benin
 import outils
 from widgets3d import (GRIS, ROUGE, TEXTE, Btn3D, Chip3D, Inset, Raised, clair, etiquette, sombre)
 
-FOND = hexc("#E8EEF5")
+FOND = hexc("#F4F0E6")
 CATEGORIES = (("nom", "Noms"), ("prenoms", "Prénoms"), ("arrondissement", "Arrondissements"),
               ("village", "Villages"), ("etablissement", "Établissements"), ("nature", "Manifestations"))
 
@@ -198,7 +204,7 @@ def ouvrir_historique(accent, dossier, libelles, on_corriger, on_dupliquer, on_p
         info.text = f"{len(sel)} document(s)" + ("" if tous else "  ·  rien de généré pour l'instant")
         for rec in sel[:40]:
             qui, sous = outils.resume(rec)
-            couleur = hexc(libelles.get("_couleur_" + str(rec.get("type")), "#2563EB"))
+            couleur = hexc(libelles.get("_couleur_" + str(rec.get("type")), "#0B7A4B"))
             carte = Raised(orientation="vertical", auto_height=True, face_color=[1, 1, 1, 1], depth=dp(5),
                            radius=dp(16), padding=[dp(12), dp(10), dp(12), dp(8)], spacing=dp(8),
                            border_color=clair(couleur, .5), border_width=dp(1.2))
@@ -245,7 +251,7 @@ def ouvrir_apercu(accent, blocs, alertes, on_confirmer):
         c.add_widget(etiquette(b["signataire"], 13, TEXTE, True, "right"))
         box.add_widget(c)
     barre = BoxLayout(size_hint_y=None, height=dp(76), spacing=dp(12), padding=[0, dp(8), 0, dp(14)])
-    corr = Btn3D(text="CORRIGER", size_hint_x=.36, face_color=hexc("#64748B"), font_size_sp=14)
+    corr = Btn3D(text="CORRIGER", size_hint_x=.36, face_color=hexc("#78716C"), font_size_sp=14)
     corr.bind(on_release=lambda *_: ecran.dismiss())
     ok = Btn3D(text="CONFIRMER ET GÉNÉRER", size_hint_x=.64, face_color=accent, font_size_sp=14)
     ok.bind(on_release=lambda *_: (ecran.dismiss(), on_confirmer()))
@@ -313,7 +319,7 @@ def saisir_code(accent, titre, texte_bouton, valider, annulable=True, consigne="
     ok.bind(on_release=go)
     carte.add_widget(ok)
     if annulable:
-        an = Btn3D(text="ANNULER", face_color=hexc("#64748B"), size_hint_y=None, height=dp(46), font_size_sp=12)
+        an = Btn3D(text="ANNULER", face_color=hexc("#78716C"), size_hint_y=None, height=dp(46), font_size_sp=12)
         an.bind(on_release=lambda *_: mv.dismiss())
         carte.add_widget(an)
         mv.height = dp(400)
@@ -321,3 +327,175 @@ def saisir_code(accent, titre, texte_bouton, valider, annulable=True, consigne="
     mv.open()
     ti.focus = True
     return mv
+
+
+# --------------------------------------------------------------------------
+# Accueil animé : logo de la mairie + message de bienvenue
+# --------------------------------------------------------------------------
+class Accueil(ModalView):
+    """Page de bienvenue affichée avant l'interface (touchez pour passer)."""
+    echelle = NumericProperty(.55)
+    apparition = NumericProperty(0)
+    flot = NumericProperty(0)
+    onde = NumericProperty(0)
+    t1 = NumericProperty(0)
+    t2 = NumericProperty(0)
+    t3 = NumericProperty(0)
+    clignote = NumericProperty(.35)
+
+    # (texte, taille sp, couleur, gras, hauteur relative de base, propriété d'apparition)
+    TEXTES = (
+        ("BIENVENUE", 36, "#FCD116", True, .385, "t1"),
+        ("à la Mairie de Djidja", 22, "#FFFFFF", True, .325, "t2"),
+        ("Commune de Djidja  ·  Département du Zou", 12, "#CFE8DA", False, .255, "t3"),
+        ("Génération des autorisations administratives", 12, "#CFE8DA", False, .225, "t3"),
+        ("Touchez l'écran pour continuer", 11, "#FFFFFF", False, .07, "clignote"),
+    )
+
+    def __init__(self, logo, on_fin=None, **kw):
+        super().__init__(size_hint=(1, 1), background="", background_color=[0, 0, 0, 0],
+                         overlay_color=[0, 0, 0, 0], auto_dismiss=False, **kw)
+        self._on_fin = on_fin
+        self._ferme = False
+        self._tex = CoreImage(logo).texture
+        sc = self._scene = FloatLayout()
+
+        degrade = Texture.create(size=(1, 2), colorfmt="rgb")
+        degrade.blit_buffer(bytes((5, 38, 24, 20, 104, 66)), colorfmt="rgb", bufferfmt="ubyte")
+        degrade.mag_filter = degrade.min_filter = "linear"
+        degrade.wrap = "clamp_to_edge"
+        with sc.canvas.before:
+            Color(1, 1, 1, 1)
+            self._fond = Rectangle(texture=degrade)
+            Color(1, 1, 1, .045)
+            self._cercle1 = Ellipse()
+            self._cercle2 = Ellipse()
+            Color(*hexc("#008751"))
+            self._h1 = Rectangle()
+            self._b1 = Rectangle()
+            Color(*hexc("#FCD116"))
+            self._h2 = Rectangle()
+            self._b2 = Rectangle()
+            Color(*hexc("#E8112D"))
+            self._h3 = Rectangle()
+            self._b3 = Rectangle()
+            self._c_onde1 = Color(.99, .82, .09, 0)
+            self._onde1 = Line(circle=(0, 0, 1), width=dp(2))
+            self._c_onde2 = Color(.99, .82, .09, 0)
+            self._onde2 = Line(circle=(0, 0, 1), width=dp(1.4))
+            self._c_ombre = Color(0, 0, 0, 0)
+            self._ombre = Ellipse()
+            self._c_logo = Color(1, 1, 1, 0)
+            self._logo = Rectangle(texture=self._tex)
+            self._c_trait = Color(.99, .82, .09, 0)
+            self._trait = Rectangle()
+
+        self._labels = []
+        for txt, taille, coul, gras, y, prop in self.TEXTES:
+            paire = []
+            for decalage, couleur in ((1, [0, 0, 0, .45]), (0, hexc(coul))):
+                lbl = Label(text=txt, bold=gras, font_size=sp(taille), color=couleur, halign="center",
+                            valign="middle", size_hint=(1, None), height=dp(taille * 2.2), opacity=0)
+                lbl.bind(width=lambda i, w: setattr(i, "text_size", (w - dp(24), None)))
+                lbl._decalage = decalage
+                paire.append(lbl)
+                sc.add_widget(lbl)
+            self._labels.append((paire, y, prop))
+
+        self.add_widget(sc)
+        self.bind(echelle=self._maj, apparition=self._maj, flot=self._maj, onde=self._maj,
+                  t1=self._maj, t2=self._maj, t3=self._maj, clignote=self._maj)
+        sc.bind(pos=self._maj, size=self._maj)
+        self._maj()
+
+    def _maj(self, *_):
+        sc = self._scene
+        W, H = sc.size
+        x0, y0 = sc.pos
+        if W <= 2 or H <= 2:
+            return
+        self._fond.pos, self._fond.size = (x0, y0), (W, H)
+        d1, d2 = W * 1.1, W * .8
+        self._cercle1.pos, self._cercle1.size = (x0 - W * .45, y0 + H * .58), (d1, d1)
+        self._cercle2.pos, self._cercle2.size = (x0 + W * .35, y0 - W * .25), (d2, d2)
+        bande = dp(7)
+        for rect, i, haut in ((self._h1, 0, True), (self._h2, 1, True), (self._h3, 2, True),
+                              (self._b1, 0, False), (self._b2, 1, False), (self._b3, 2, False)):
+            rect.pos = (x0 + i * W / 3, y0 + H - bande if haut else y0)
+            rect.size = (W / 3 + 1, bande)
+
+        hl = min(H * .32, dp(270))
+        wl = hl * self._tex.width / self._tex.height
+        e, a = self.echelle, min(1, self.apparition)
+        cx, cy = x0 + W / 2, y0 + H * .62 + self.flot
+        w, h = wl * e, hl * e
+        self._logo.pos, self._logo.size = (cx - w / 2, cy - h / 2), (w, h)
+        self._c_logo.a = a
+        # ombre portée sous le logo (rétrécit quand il « monte »)
+        k = 1 - .18 * self.flot / dp(10)
+        self._ombre.size = (wl * .72 * k * e, dp(16) * k)
+        self._ombre.pos = (cx - self._ombre.size[0] / 2, y0 + H * .62 - hl / 2 * e - dp(30))
+        self._c_ombre.a = .38 * a * k
+        # ondes dorées autour du logo
+        o2 = (self.onde + .5) % 1
+        for cercle, coul, o in ((self._onde1, self._c_onde1, self.onde), (self._onde2, self._c_onde2, o2)):
+            r = hl * .56 * (1 + .45 * o)
+            cercle.circle = (cx, y0 + H * .62, r)
+            coul.a = .5 * (1 - o) * a
+        # trait doré sous « BIENVENUE »
+        lt = W * .30 * self.t2
+        self._trait.pos, self._trait.size = (x0 + W / 2 - lt / 2, y0 + H * .292), (lt, dp(2.5))
+        self._c_trait.a = self.t2
+
+        for paire, base, prop in self._labels:
+            t = getattr(self, prop)
+            for lbl in paire:
+                dx = lbl._decalage
+                lbl.opacity = t
+                glisse = (1 - min(1, t)) * .035 if prop != "clignote" else 0
+                lbl.pos_hint = {"center_x": .5 + (.004 if dx else 0), "center_y": base - glisse - (.003 if dx else 0)}
+
+    def demarrer(self):
+        flot = Animation(flot=dp(10), d=1.5, t="in_out_sine") + Animation(flot=0, d=1.5, t="in_out_sine")
+        flot.repeat = True
+        onde = Animation(onde=1, d=2.4, t="out_quad")
+        onde.repeat = True
+        clig = Animation(clignote=1, d=.9) + Animation(clignote=.35, d=.9)
+        clig.repeat = True
+        Animation(echelle=1, d=1.0, t="out_back").start(self)
+        Animation(apparition=1, d=.6, t="out_cubic").start(self)
+        Clock.schedule_once(lambda dt: Animation(t1=1, d=.8, t="out_cubic").start(self), .55)
+        Clock.schedule_once(lambda dt: Animation(t2=1, d=.8, t="out_cubic").start(self), .85)
+        Clock.schedule_once(lambda dt: Animation(t3=1, d=.8, t="out_cubic").start(self), 1.15)
+        Clock.schedule_once(lambda dt: (flot.start(self), onde.start(self), clig.start(self)), .9)
+        Clock.schedule_once(self._fermer, 4.2)
+
+    def _fermer(self, *_):
+        if self._ferme:
+            return
+        self._ferme = True
+        Clock.unschedule(self._fermer)
+        Animation.cancel_all(self)
+        sortie = Animation(opacity=0, d=.5, t="in_quad")
+        sortie.bind(on_complete=self._fin)
+        sortie.start(self)
+
+    def _fin(self, *_):
+        self.dismiss(force=True)
+        if self._on_fin:
+            try:
+                self._on_fin()
+            except Exception:
+                import traceback
+                traceback.print_exc()
+
+    def on_touch_down(self, touch):
+        self._fermer()
+        return True
+
+
+def ouvrir_accueil(logo, on_fin=None):
+    ecran = Accueil(logo, on_fin=on_fin)
+    ecran.open()
+    ecran.demarrer()
+    return ecran

@@ -31,21 +31,21 @@ import noms_benin
 import outils
 from modeles import AUTORISATIONS, ENSEMBLE, TYPES
 from partage import partager_docx, partager_fichier
-from widgets3d import (Chip3D, ChoiceField3D, Raised, TextField3D, Tuile3D,  # noqa: F401  (Raised/Btn3D utilisés dans ui.kv)
-                       Btn3D, clair, etiquette, sombre)
+from widgets3d import (Btn3D, Chip3D, ChoiceField3D, Raised, TextField3D, Tuile3D,  # noqa: F401  (Raised/Btn3D utilisés dans ui.kv)
+                       clair, etiquette, sombre)
 
 # type -> (couleur, libellé, icône)
 TYPES_UI = {
-    "retrait": ("#2563EB", "Retrait de corps", "coffin"),
-    "inhumation": ("#059669", "Permis d'inhumation", "grave-stone"),
-    "manifestation": ("#EA580C", "Manifestation", "party-popper"),
-    "ensemble": ("#7C3AED", "Les trois ensemble", "layers-triple"),
+    "retrait": ("#D9480F", "Retrait de corps", "coffin"),
+    "inhumation": ("#0B7A4B", "Permis d'inhumation", "grave-stone"),
+    "manifestation": ("#C2255C", "Manifestation", "party-popper"),
+    "ensemble": ("#6D28D9", "Les trois ensemble", "layers-triple"),
 }
 
 # Couleur de chaque rubrique du formulaire
 COULEUR_RUBRIQUE = {
-    "Le demandeur": "#2563EB", "Le défunt": "#7C3AED", "Le lieu": "#0891B2", "Détails": "#EA580C",
-    "Les dates": "#DB2777", "Signature": "#059669", "Numéros d'ordre": "#CA8A04",
+    "Le demandeur": "#0B7A4B", "Le défunt": "#6D28D9", "Le lieu": "#B7791F", "Détails": "#D9480F",
+    "Les dates": "#C2255C", "Signature": "#0F766E", "Numéros d'ordre": "#CA8A04",
 }
 
 RUBRIQUE_DE = {
@@ -60,8 +60,9 @@ ORDRE_RUBRIQUES = ("Le demandeur", "Le défunt", "Détails", "Le lieu", "Les dat
 
 
 class AutorisationsApp(MDApp):
-    bg = ColorProperty(hexc("#E8EEF5"))
-    accent = ColorProperty(hexc("#2563EB"))
+    bg = ColorProperty(hexc("#F4F0E6"))
+    accent = ColorProperty(hexc("#0B7A4B"))
+    logo = StringProperty(str(Path(__file__).resolve().parent / "logo_mairie.png"))
     status_text = StringProperty("")
     type_label = StringProperty("Retrait de corps")
 
@@ -87,7 +88,7 @@ class AutorisationsApp(MDApp):
         self.theme_cls.primary_palette = "Green"
         self.theme_cls.theme_style = "Light"
         Window.softinput_mode = "below_target"
-        Window.clearcolor = hexc("#E8EEF5")
+        Window.clearcolor = hexc("#F4F0E6")
 
         self._fields, self._order, self._checks, self._tuiles = {}, [], {}, {}
         self._type_key = "retrait"
@@ -115,8 +116,23 @@ class AutorisationsApp(MDApp):
             self._set_status("Brouillon retrouvé : vous pouvez continuer.")
         else:
             self._select_type("retrait", valeurs={})
-        Clock.schedule_once(self._verrou_demarrage, .6)
+        try:
+            ecrans.ouvrir_accueil(self.logo, on_fin=self._apres_accueil)
+        except Exception:
+            Clock.schedule_once(self._verrou_demarrage, .6)
         return root
+
+    def _apres_accueil(self, *_):
+        self._animer_entree()
+        self._verrou_demarrage()
+
+    def _animer_entree(self):
+        """Petite animation d'arrivée : les tuiles et cartes apparaissent l'une après l'autre."""
+        from kivy.animation import Animation
+        elements = list(reversed(self.root.ids.tiles.children)) + list(reversed(self.root.ids.fields_box.children))
+        for i, w in enumerate(elements):
+            w.opacity = 0
+            Clock.schedule_once(lambda dt, w=w: Animation(opacity=1, d=.45, t="out_cubic").start(w), .06 * i)
 
     # ---------------- utilitaires UI ----------------
     def _toast(self, texte):
@@ -181,9 +197,9 @@ class AutorisationsApp(MDApp):
 
         if self._type_key == "ensemble":
             carte = Raised(orientation="vertical", auto_height=True, face_color=hexc("#F5F3FF"),
-                           border_color=clair(hexc("#7C3AED"), .5), border_width=dp(1.2),
+                           border_color=clair(hexc("#6D28D9"), .5), border_width=dp(1.2),
                            padding=[dp(14)] * 4, spacing=dp(12), radius=dp(20), depth=dp(6))
-            carte.add_widget(etiquette("Autorisations à générer", 14, sombre(hexc("#7C3AED"), .85)))
+            carte.add_widget(etiquette("Autorisations à générer", 14, sombre(hexc("#6D28D9"), .85)))
             ligne = BoxLayout(size_hint_y=None, height=dp(68), spacing=dp(10), padding=[0, 0, 0, dp(8)])
             for cle in AUTORISATIONS:
                 couleur = hexc(TYPES_UI[cle][0])
@@ -197,7 +213,7 @@ class AutorisationsApp(MDApp):
             box.add_widget(carte)
 
         for titre, champs in self._groupes():
-            accent = hexc(COULEUR_RUBRIQUE.get(titre, "#2563EB"))
+            accent = hexc(COULEUR_RUBRIQUE.get(titre, "#0B7A4B"))
             carte = Raised(orientation="vertical", auto_height=True, face_color=clair(accent, .93),
                            border_color=clair(accent, .55), border_width=dp(1.2),
                            padding=[dp(14), dp(16), dp(14), dp(10)], spacing=dp(14), radius=dp(22), depth=dp(7))
@@ -428,12 +444,12 @@ class AutorisationsApp(MDApp):
 
     def ouvrir_menu(self):
         ecrans.ouvrir_menu(self.accent, [
-            ("Répertoire des noms", "#2563EB", lambda: ecrans.ouvrir_repertoire(self.accent, "nom")),
+            ("Répertoire des noms", "#0B7A4B", lambda: ecrans.ouvrir_repertoire(self.accent, "nom")),
             ("Documents générés", "#0F766E", self.ouvrir_historique),
-            ("Ouvrir un fichier…", "#7C3AED", self.ouvrir_document),
-            ("Sauvegarder mes données", "#EA580C", self._sauvegarder),
-            ("Restaurer une sauvegarde", "#DB2777", self._restaurer),
-            ("Code de verrouillage", "#475569", self._gerer_code),
+            ("Ouvrir un fichier…", "#6D28D9", self.ouvrir_document),
+            ("Sauvegarder mes données", "#D9480F", self._sauvegarder),
+            ("Restaurer une sauvegarde", "#C2255C", self._restaurer),
+            ("Code de verrouillage", "#78716C", self._gerer_code),
         ])
 
     def _sauvegarder(self):

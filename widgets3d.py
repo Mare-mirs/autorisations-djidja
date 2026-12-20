@@ -21,8 +21,9 @@ from kivy.utils import get_color_from_hex as hexc
 
 import noms_benin
 
-TEXTE = hexc("#0F172A")
-GRIS = hexc("#94A3B8")
+TEXTE = hexc("#1C1917")
+GRIS = hexc("#A8A29E")
+VERT = [.04, .48, .29, 1]
 ROUGE = hexc("#DC2626")
 
 
@@ -116,6 +117,7 @@ class Btn3D(ButtonBehavior, Raised):
             self.add_widget(self._lbl)
             self.bind(text=self._sync, text_color=self._sync, font_size_sp=self._sync, halign=self._sync)
             self._sync()
+        self._pad_base = list(self.padding)
         self.bind(state=self._pressed)
 
     def _sync(self, *_):
@@ -126,14 +128,19 @@ class Btn3D(ButtonBehavior, Raised):
 
     def _pressed(self, _inst, etat):
         self.sunk = etat == "down"
-        if self._lbl:
-            self._lbl.padding_y = [dp(8) if self.sunk else 0, 0]
+        # le contenu « s'enfonce » avec la face (on déplace le padding, pas le Label)
+        p = self._pad_base
+        dec = dp(4)
+        if self.sunk:
+            self.padding = [p[0], p[1] + dec, p[2], max(0, p[3] - dec)]
+        else:
+            self.padding = list(p)
 
 
 class Chip3D(Btn3D):
     """Bouton à deux états : choisi (couleur pleine) / non choisi (blanc bordé)."""
     selected = BooleanProperty(False)
-    accent = ColorProperty([.15, .39, .92, 1])
+    accent = ColorProperty([.04, .48, .29, 1])
 
     def __init__(self, **kw):
         super().__init__(**kw)
@@ -148,8 +155,8 @@ class Chip3D(Btn3D):
             self.border_width = 0
         else:
             self.face_color = [1, 1, 1, 1]
-            self.edge_color = hexc("#CBD5E1")
-            self.text_color = hexc("#334155")
+            self.edge_color = hexc("#D6CFC0")
+            self.text_color = hexc("#44403C")
             self.border_color = clair(self.accent, .45)
             self.border_width = dp(1.4)
 
@@ -188,7 +195,7 @@ def icone_btn(icone, accent, largeur=54):
 
 class Inset(BoxLayout):
     """Zone de saisie « en creux » : fond clair, ombre intérieure, bord coloré au focus."""
-    accent = ColorProperty([.15, .39, .92, 1])
+    accent = ColorProperty([.04, .48, .29, 1])
     focused = BooleanProperty(False)
     error = BooleanProperty(False)
     radius = NumericProperty(dp(13))
@@ -206,7 +213,7 @@ class Inset(BoxLayout):
         w, h = self.size
         r = self.radius
         with c:
-            Color(*hexc("#EEF2F7"))
+            Color(*hexc("#F6F1E7"))
             RoundedRectangle(pos=self.pos, size=self.size, radius=[r])
             Color(0, 0, 0, .07)
             RoundedRectangle(pos=(x, y + h - dp(6)), size=(w, dp(6)), radius=[r, r, 0, 0])
@@ -219,7 +226,7 @@ class Inset(BoxLayout):
                 Color(*self.accent)
                 Line(rounded_rectangle=(x, y, w, h, r), width=dp(2.2))
             else:
-                Color(*hexc("#CBD5E1"))
+                Color(*hexc("#D6CFC0"))
                 Line(rounded_rectangle=(x, y, w, h, r), width=dp(1.2))
 
 
