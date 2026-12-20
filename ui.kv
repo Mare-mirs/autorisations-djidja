@@ -1,172 +1,146 @@
 #:kivy 2.2.1
+#:import dp kivy.metrics.dp
+#:import sp kivy.metrics.sp
+#:import hexc kivy.utils.get_color_from_hex
 
-MDScreen:
-    md_bg_color: app.background_color
+BoxLayout:
+    orientation: "vertical"
+    canvas.before:
+        Color:
+            rgba: app.bg
+        Rectangle:
+            pos: self.pos
+            size: self.size
 
-    MDBoxLayout:
+    BoxLayout:
+        size_hint_y: None
+        height: dp(5)
+        canvas.before:
+            Color:
+                rgba: hexc("#008751")
+            Rectangle:
+                pos: self.x, self.y
+                size: self.width / 3, self.height
+            Color:
+                rgba: hexc("#FCD116")
+            Rectangle:
+                pos: self.x + self.width / 3, self.y
+                size: self.width / 3, self.height
+            Color:
+                rgba: hexc("#E8112D")
+            Rectangle:
+                pos: self.x + 2 * self.width / 3, self.y
+                size: self.width / 3, self.height
+
+    Raised:
+        id: header
+        size_hint_y: None
+        height: dp(112)
         orientation: "vertical"
+        padding: dp(20), dp(10), dp(20), dp(10)
+        face_color: app.accent
+        radius: 0
+        depth: dp(6)
+        Label:
+            text: "MAIRIE DE DJIDJA  ·  SERVICE ADMINISTRATIF"
+            font_size: sp(11)
+            bold: True
+            color: 1, 1, 1, .85
+            halign: "left"
+            valign: "bottom"
+            text_size: self.size
+        Label:
+            text: "Autorisations"
+            font_size: sp(26)
+            bold: True
+            color: 1, 1, 1, 1
+            halign: "left"
+            valign: "middle"
+            text_size: self.size
+        Label:
+            text: app.type_label
+            font_size: sp(14)
+            color: hexc("#FCD116")
+            bold: True
+            halign: "left"
+            valign: "top"
+            text_size: self.size
 
-        MDTopAppBar:
-            title: "Autorisations · Djidja"
-            elevation: 0
-            md_bg_color: app.primary_color
-            specific_text_color: "white"
-            right_action_items: [["folder-open-outline", lambda x: app.ouvrir_document()]]
+    ScrollView:
+        id: scroll
+        do_scroll_x: False
+        bar_width: dp(4)
+        bar_color: app.accent
 
-        MDBoxLayout:
-            size_hint_y: None
-            height: "3dp"
-
-            MDBoxLayout:
-                md_bg_color: "#008751"
-
-            MDBoxLayout:
-                md_bg_color: "#FCD116"
-
-            MDBoxLayout:
-                md_bg_color: "#E8112D"
-
-        ScrollView:
-            do_scroll_x: False
-            bar_width: "3dp"
-            scroll_type: ["bars", "content"]
-
-            MDBoxLayout:
-                id: form_box
-                orientation: "vertical"
-                adaptive_height: True
-                padding: "16dp", "18dp", "16dp", "18dp"
-                spacing: "14dp"
-
-                AdaptiveCard:
-                    orientation: "vertical"
-                    padding: "18dp"
-                    radius: [18, 18, 18, 18]
-                    elevation: 1
-                    md_bg_color: app.hero_color
-
-                    MDLabel:
-                        text: "MAIRIE DE DJIDJA  ·  SERVICE ADMINISTRATIF"
-                        font_size: "11sp"
-                        bold: True
-                        adaptive_height: True
-                        theme_text_color: "Custom"
-                        text_color: app.hero_kicker_color
-
-                    MDLabel:
-                        text: "Préparer une autorisation"
-                        font_size: "22sp"
-                        bold: True
-                        adaptive_height: True
-                        theme_text_color: "Custom"
-                        text_color: app.hero_text_color
-
-                    MDLabel:
-                        text: "Remplissez les informations, puis créez votre document Word."
-                        font_size: "14sp"
-                        adaptive_height: True
-                        theme_text_color: "Custom"
-                        text_color: app.hero_muted_color
-
-                    MDFlatButton:
-                        id: interface_button
-                        text: "Changer d’interface"
-                        theme_text_color: "Custom"
-                        text_color: app.highlight_color
-                        on_release: app.open_interface_menu()
-
-                AdaptiveCard:
-                    orientation: "vertical"
-                    padding: "16dp"
-                    spacing: "8dp"
-                    radius: [16, 16, 16, 16]
-                    elevation: 1
-                    md_bg_color: app.surface_color
-
-                    MDLabel:
-                        text: "01  ·  TYPE DE DOCUMENT"
-                        font_size: "12sp"
-                        bold: True
-                        adaptive_height: True
-                        theme_text_color: "Custom"
-                        text_color: app.accent_color
-
-                    MDDropDownItem:
-                        id: type_item
-                        text: app.type_label
-                        on_release: app.open_type_menu()
-
-                AdaptiveCard:
-                    id: include_box
-                    orientation: "vertical"
-                    padding: "12dp"
-                    spacing: "4dp"
-                    radius: [16, 16, 16, 16]
-                    elevation: 0
-                    md_bg_color: app.highlight_surface
-
-                MDBoxLayout:
-                    orientation: "vertical"
-                    adaptive_height: True
-                    spacing: "4dp"
-                    padding: "2dp", "2dp"
-
-                    MDLabel:
-                        text: "02  ·  INFORMATIONS À RENSEIGNER"
-                        font_size: "12sp"
-                        bold: True
-                        adaptive_height: True
-                        theme_text_color: "Custom"
-                        text_color: app.text_color
-
-                    MDLabel:
-                        text: "Les champs marqués comme facultatifs peuvent rester vides."
-                        font_size: "13sp"
-                        adaptive_height: True
-                        theme_text_color: "Custom"
-                        text_color: app.muted_color
-
-                MDBoxLayout:
-                    id: fields_box
-                    orientation: "vertical"
-                    adaptive_height: True
-                    spacing: "14dp"
-
-                MDLabel:
-                    id: status_label
-                    text: app.status_text
-                    adaptive_height: True
-                    theme_text_color: "Custom"
-                    text_color: app.accent_color
-                    font_size: "13sp"
-
-        MDBoxLayout:
+        BoxLayout:
+            id: form_box
             orientation: "vertical"
             size_hint_y: None
-            height: "94dp"
-            padding: "16dp", "8dp", "16dp", "12dp"
-            spacing: "8dp"
-            md_bg_color: app.surface_color
+            height: self.minimum_height
+            padding: dp(14), dp(26), dp(14), dp(14)
+            spacing: dp(22)
 
-            MDBoxLayout:
-                spacing: "10dp"
+            Label:
+                text: "1  ·  CHOISISSEZ LE DOCUMENT"
+                font_size: sp(13)
+                bold: True
+                color: hexc("#334155")
+                size_hint_y: None
+                height: dp(22)
+                halign: "left"
+                text_size: self.size
 
-                MDRaisedButton:
-                    text: "Générer le document Word"
-                    font_size: "14sp"
-                    md_bg_color: app.action_color
-                    on_release: app.generer()
+            GridLayout:
+                id: tiles
+                cols: 2
+                size_hint_y: None
+                height: self.minimum_height
+                row_default_height: dp(108)
+                row_force_default: True
+                spacing: dp(18)
+                padding: 0, 0, 0, dp(6)
 
-                MDIconButton:
-                    icon: "folder-open-outline"
-                    theme_icon_color: "Custom"
-                    icon_color: app.primary_color
-                    on_release: app.ouvrir_document()
+            BoxLayout:
+                id: fields_box
+                orientation: "vertical"
+                size_hint_y: None
+                height: self.minimum_height
+                spacing: dp(24)
 
-            MDLabel:
-                text: "Vos documents restent modifiables après génération."
-                font_size: "11sp"
-                halign: "center"
-                adaptive_height: True
-                theme_text_color: "Custom"
-                text_color: app.muted_color
+    BoxLayout:
+        size_hint_y: None
+        height: dp(88)
+        padding: dp(14), dp(12), dp(14), dp(20)
+        spacing: dp(12)
+        canvas.before:
+            Color:
+                rgba: 1, 1, 1, 1
+            Rectangle:
+                pos: self.pos
+                size: self.size
+            Color:
+                rgba: 0, 0, 0, .10
+            Rectangle:
+                pos: self.x, self.top
+                size: self.width, dp(1)
+
+        Btn3D:
+            text: "NOUVEAU"
+            size_hint_x: .26
+            font_size_sp: 13
+            face_color: hexc("#64748B")
+            on_release: app.nouveau()
+
+        Btn3D:
+            text: "GÉNÉRER LE WORD"
+            size_hint_x: .48
+            font_size_sp: 14
+            face_color: app.accent
+            on_release: app.generer()
+
+        Btn3D:
+            text: "OUVRIR"
+            size_hint_x: .26
+            font_size_sp: 13
+            face_color: hexc("#0F766E")
+            on_release: app.ouvrir_document()

@@ -4,9 +4,13 @@ package.name = autorisationsmairiedjidja
 package.domain = org.mairie.djidja
 source.dir = .
 source.include_exts = py,kv,png,jpg,ico,docx,json,txt,md,ttf,atlas
-version = 0.1.1
+version = 0.2.0
 
 requirements = python3,kivy==2.2.1,kivymd==1.1.1,python-docx==1.1.2,lxml,pillow,typing_extensions,pyjnius,android
+
+icon.filename = %(source.dir)s/icone.png
+presplash.filename = %(source.dir)s/presplash.png
+android.presplash_color = #0F4D2E
 
 orientation = portrait
 fullscreen = 0
