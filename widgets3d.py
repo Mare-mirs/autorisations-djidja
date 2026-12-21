@@ -252,6 +252,24 @@ def fmt_date(t):
     return out
 
 
+def _curseur_apres_formatage(original, formate, position):
+    if position >= len(original):
+        return len(formate)
+    chiffres_avant = sum(c.isdigit() for c in original[:position])
+    if not chiffres_avant:
+        return 0
+    index = 0
+    for caractere in formate:
+        index += 1
+        if caractere.isdigit():
+            chiffres_avant -= 1
+            if not chiffres_avant:
+                break
+    if original[:position].endswith((" ", "/")) and index < len(formate) and formate[index] in " /":
+        index += 1
+    return index
+
+
 class TextField3D(BoxLayout):
     """Libellé + zone de saisie + puces de suggestions (noms béninois, lieux…)."""
 
@@ -281,7 +299,9 @@ class TextField3D(BoxLayout):
             foreground_color=TEXTE, hint_text_color=GRIS, cursor_color=accent,
             selection_color=[accent[0], accent[1], accent[2], .3],
             padding=[dp(14), dp(14), dp(14), dp(8)], text_validate_unfocus=False, unfocus_on_touch=False,
-            input_type="tel" if g == "telephone" else "number" if g == "date" else "text",
+            # "text" lets some Android IMEs autocorrect and replace what the user typed.
+            input_type="tel" if g == "telephone" else "number" if g == "date" else "null",
+            keyboard_suggestions=False,
         )
         self.inset.add_widget(self.input)
         row.add_widget(self.inset)
@@ -334,11 +354,12 @@ class TextField3D(BoxLayout):
         g = self.champ.genre
         nouveau = fmt_tel(text) if g == "telephone" else fmt_date(text) if g == "date" else text
         if nouveau != text:
+            position = _curseur_apres_formatage(text, nouveau, inst.cursor_index())
             self._lock = True
             inst.text = nouveau
             self._lock = False
-            self._curseur_fin()
-            Clock.schedule_once(self._curseur_fin, 0)
+            inst.cursor = inst.get_cursor_from_index(position)
+            Clock.schedule_once(lambda dt: setattr(inst, "cursor", inst.get_cursor_from_index(position)), 0)
         self.inset.error = False
         self._suggerer()
         if self._on_change:

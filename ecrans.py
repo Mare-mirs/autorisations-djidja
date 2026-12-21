@@ -58,7 +58,8 @@ def champ_recherche(accent, hint, on_text):
     inset = Inset(accent=accent, size_hint_y=None, height=dp(52))
     ti = TextInput(multiline=False, hint_text=hint, font_size=sp(16), background_normal="", background_active="",
                    background_color=(0, 0, 0, 0), foreground_color=TEXTE, hint_text_color=GRIS,
-                   cursor_color=accent, padding=[dp(14), dp(14), dp(14), dp(8)], unfocus_on_touch=False)
+                   cursor_color=accent, padding=[dp(14), dp(14), dp(14), dp(8)], unfocus_on_touch=False,
+                   input_type="null", keyboard_suggestions=False)
     ti.bind(focus=lambda i, v: setattr(inset, "focused", v), text=lambda i, v: on_text(v))
     inset.add_widget(ti)
     return inset, ti
