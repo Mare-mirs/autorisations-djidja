@@ -299,8 +299,7 @@ class TextField3D(BoxLayout):
             foreground_color=TEXTE, hint_text_color=GRIS, cursor_color=accent,
             selection_color=[accent[0], accent[1], accent[2], .3],
             padding=[dp(14), dp(14), dp(14), dp(8)], text_validate_unfocus=False, unfocus_on_touch=False,
-            # "text" lets some Android IMEs autocorrect and replace what the user typed.
-            input_type="tel" if g == "telephone" else "number" if g == "date" else "null",
+            input_type="tel" if g == "telephone" else "number" if g == "date" else "text",
             keyboard_suggestions=False,
         )
         self.inset.add_widget(self.input)
@@ -395,6 +394,11 @@ class TextField3D(BoxLayout):
         if not sugg:
             self._masquer()
             return
+        lbl = Label(text="Suggestions · touchez un choix pour l’insérer",
+                    color=GRIS, font_size=sp(10), halign="left", valign="middle",
+                    size_hint=(None, 1), width=dp(184))
+        lbl.bind(size=lambda i, size: setattr(i, "text_size", size))
+        self.bar_box.add_widget(lbl)
         for s in sugg:
             chip = Chip3D(text=s, accent=self.accent, size_hint=(None, 1), font_size_sp=15,
                           width=dp(30) + len(s) * dp(9.5), depth=dp(3), radius=dp(12),

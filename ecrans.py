@@ -59,7 +59,7 @@ def champ_recherche(accent, hint, on_text):
     ti = TextInput(multiline=False, hint_text=hint, font_size=sp(16), background_normal="", background_active="",
                    background_color=(0, 0, 0, 0), foreground_color=TEXTE, hint_text_color=GRIS,
                    cursor_color=accent, padding=[dp(14), dp(14), dp(14), dp(8)], unfocus_on_touch=False,
-                   input_type="null", keyboard_suggestions=False)
+                   input_type="text", keyboard_suggestions=False)
     ti.bind(focus=lambda i, v: setattr(inset, "focused", v), text=lambda i, v: on_text(v))
     inset.add_widget(ti)
     return inset, ti
@@ -346,7 +346,7 @@ class Accueil(ModalView):
 
     # (texte, taille sp, couleur, gras, hauteur relative de base, propriété d'apparition)
     TEXTES = (
-        ("BIENVENUE", 36, "#FCD116", True, .385, "t1"),
+        ("Bienvenue !", 36, "#FCD116", True, .385, "t1"),
         ("à la Mairie de Djidja", 22, "#FFFFFF", True, .325, "t2"),
         ("Commune de Djidja  ·  Département du Zou", 12, "#CFE8DA", False, .255, "t3"),
         ("Génération des autorisations administratives", 12, "#CFE8DA", False, .225, "t3"),
@@ -393,8 +393,16 @@ class Accueil(ModalView):
 
         self._labels = []
         for txt, taille, coul, gras, y, prop in self.TEXTES:
+            couches = (
+                ((dp(4), -dp(4)), [0, 0, 0, .52]),
+                ((dp(2), -dp(2)), [0.20, 0.12, 0.02, .72]),
+                ((0, 0), hexc(coul)),
+            ) if txt == "Bienvenue !" else (
+                ((dp(1), -dp(1)), [0, 0, 0, .45]),
+                ((0, 0), hexc(coul)),
+            )
             paire = []
-            for decalage, couleur in ((1, [0, 0, 0, .45]), (0, hexc(coul))):
+            for decalage, couleur in couches:
                 lbl = Label(text=txt, bold=gras, font_size=sp(taille), color=couleur, halign="center",
                             valign="middle", size_hint=(1, None), height=dp(taille * 2.2), opacity=0)
                 lbl.bind(width=lambda i, w: setattr(i, "text_size", (w - dp(24), None)))
@@ -425,23 +433,23 @@ class Accueil(ModalView):
             rect.pos = (x0 + i * W / 3, y0 + H - bande if haut else y0)
             rect.size = (W / 3 + 1, bande)
 
-        hl = min(H * .32, dp(270))
+        hl = min(H * .23, dp(190))
         wl = hl * self._tex.width / self._tex.height
         e, a = self.echelle, min(1, self.apparition)
-        cx, cy = x0 + W / 2, y0 + H * .62 + self.flot
+        cx, cy = x0 + W / 2, y0 + H * .68 + self.flot
         w, h = wl * e, hl * e
         self._logo.pos, self._logo.size = (cx - w / 2, cy - h / 2), (w, h)
         self._c_logo.a = a
         # ombre portée sous le logo (rétrécit quand il « monte »)
         k = 1 - .18 * self.flot / dp(10)
         self._ombre.size = (wl * .72 * k * e, dp(16) * k)
-        self._ombre.pos = (cx - self._ombre.size[0] / 2, y0 + H * .62 - hl / 2 * e - dp(30))
+        self._ombre.pos = (cx - self._ombre.size[0] / 2, y0 + H * .68 - hl / 2 * e - dp(30))
         self._c_ombre.a = .38 * a * k
         # ondes dorées autour du logo
         o2 = (self.onde + .5) % 1
         for cercle, coul, o in ((self._onde1, self._c_onde1, self.onde), (self._onde2, self._c_onde2, o2)):
             r = hl * .56 * (1 + .45 * o)
-            cercle.circle = (cx, y0 + H * .62, r)
+            cercle.circle = (cx, y0 + H * .68, r)
             coul.a = .5 * (1 - o) * a
         # trait doré sous « BIENVENUE »
         lt = W * .30 * self.t2
@@ -451,10 +459,10 @@ class Accueil(ModalView):
         for paire, base, prop in self._labels:
             t = getattr(self, prop)
             for lbl in paire:
-                dx = lbl._decalage
+                dx, dy = lbl._decalage
                 lbl.opacity = t
                 glisse = (1 - min(1, t)) * .035 if prop != "clignote" else 0
-                lbl.pos_hint = {"center_x": .5 + (.004 if dx else 0), "center_y": base - glisse - (.003 if dx else 0)}
+                lbl.pos_hint = {"center_x": .5 + dx / W, "center_y": base - glisse + dy / H}
 
     def demarrer(self):
         flot = Animation(flot=dp(10), d=1.5, t="in_out_sine") + Animation(flot=0, d=1.5, t="in_out_sine")
