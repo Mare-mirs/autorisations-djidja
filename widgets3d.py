@@ -19,8 +19,6 @@ from kivy.uix.textinput import TextInput
 from kivy.uix.widget import Widget
 from kivy.utils import get_color_from_hex as hexc
 
-import noms_benin
-
 TEXTE = hexc("#1C1917")
 GRIS = hexc("#A8A29E")
 VERT = [.04, .48, .29, 1]
@@ -271,7 +269,7 @@ def _curseur_apres_formatage(original, formate, position):
 
 
 class TextField3D(BoxLayout):
-    """Libellé + zone de saisie + puces de suggestions (noms béninois, lieux…)."""
+    """Libellé + zone de saisie avec suggestions fournies par le clavier."""
 
     def __init__(self, champ, accent, value="", on_change=None, on_validate=None,
                  on_focus=None, on_pick_date=None, action_icone=None, on_action=None, **kw):
@@ -280,7 +278,6 @@ class TextField3D(BoxLayout):
         self.champ, self.accent = champ, accent
         self._on_change, self._on_validate, self._on_focus = on_change, on_validate, on_focus
         self._lock = False
-        self.cat = noms_benin.categorie(champ)
         g = champ.genre
 
         titre = champ.libelle + ("   (facultatif)" if champ.facultatif else "")
@@ -300,7 +297,7 @@ class TextField3D(BoxLayout):
             selection_color=[accent[0], accent[1], accent[2], .3],
             padding=[dp(14), dp(14), dp(14), dp(8)], text_validate_unfocus=False, unfocus_on_touch=False,
             input_type="tel" if g == "telephone" else "number" if g == "date" else "text",
-            keyboard_suggestions=False,
+            keyboard_suggestions=True,
         )
         self.inset.add_widget(self.input)
         row.add_widget(self.inset)
@@ -313,13 +310,6 @@ class TextField3D(BoxLayout):
             b.bind(on_release=lambda *_: on_action(self))
             row.add_widget(b)
         self.add_widget(row)
-
-        self.bar = ScrollView(size_hint_y=None, height=0, opacity=0, do_scroll_y=False, bar_width=0)
-        self.bar_box = BoxLayout(size_hint=(None, None), height=dp(48), spacing=dp(10),
-                                 padding=[0, 0, 0, dp(10)])
-        self.bar_box.bind(minimum_width=self.bar_box.setter("width"))
-        self.bar.add_widget(self.bar_box)
-        self.add_widget(self.bar)
 
         self.input.bind(text=self._text, focus=self._focus, on_text_validate=self._valider)
         self.input.bind(height=self._centrer)
@@ -344,9 +334,6 @@ class TextField3D(BoxLayout):
         haut = max(dp(6), (ti.height - ti.line_height) / 2)
         ti.padding = [dp(14), haut, dp(14), 0]
 
-    def _curseur_fin(self, *_):
-        self.input.cursor = self.input.get_cursor_from_index(len(self.input.text))
-
     def _text(self, inst, text):
         if self._lock:
             return
@@ -360,72 +347,18 @@ class TextField3D(BoxLayout):
             inst.cursor = inst.get_cursor_from_index(position)
             Clock.schedule_once(lambda dt: setattr(inst, "cursor", inst.get_cursor_from_index(position)), 0)
         self.inset.error = False
-        self._suggerer()
         if self._on_change:
             self._on_change()
 
     def _focus(self, _inst, val):
         self.inset.focused = val
         if val:
-            self._suggerer()
             if self._on_focus:
                 self._on_focus(self)
-        else:
-            self._masquer()
 
     def _valider(self, *_):
         if self._on_validate:
             Clock.schedule_once(lambda dt: self._on_validate(self), 0.05)
-
-    def _jeton(self):
-        t = self.input.text
-        return t.split(" ")[-1] if self.cat in ("nom", "prenoms") else t
-
-    def _masquer(self):
-        self.bar_box.clear_widgets()
-        self.bar.height = 0
-        self.bar.opacity = 0
-
-    def _suggerer(self):
-        if not self.cat or not self.input.focus:
-            return
-        self.bar_box.clear_widgets()
-        sugg = noms_benin.suggerer(self.cat, self._jeton())
-        if not sugg:
-            self._masquer()
-            return
-        lbl = Label(text="Suggestions · touchez un choix pour l’insérer",
-                    color=GRIS, font_size=sp(10), halign="left", valign="middle",
-                    size_hint=(None, 1), width=dp(184))
-        lbl.bind(size=lambda i, size: setattr(i, "text_size", size))
-        self.bar_box.add_widget(lbl)
-        for s in sugg:
-            chip = Chip3D(text=s, accent=self.accent, size_hint=(None, 1), font_size_sp=15,
-                          width=dp(30) + len(s) * dp(9.5), depth=dp(3), radius=dp(12),
-                          padding=[dp(6), dp(4)])
-            chip.face_color = clair(self.accent, .88)
-            chip.border_color = clair(self.accent, .4)
-            chip.text_color = sombre(self.accent, .8)
-            chip.unbind(selected=chip._apply)
-            chip.bind(on_release=lambda w, v=s: self._choisir(v))
-            self.bar_box.add_widget(chip)
-        self.bar.scroll_x = 0
-        self.bar.height = dp(48)
-        self.bar.opacity = 1
-
-    def _choisir(self, valeur):
-        if self.cat in ("nom", "prenoms"):
-            parts = self.input.text.split(" ")
-            parts[-1] = noms_benin.mettre_en_forme(self.cat, valeur)
-            nouveau = " ".join(parts) + (" " if self.cat == "prenoms" else "")
-        else:
-            nouveau = valeur
-        self.input.text = nouveau
-        self.input.focus = True
-        self._curseur_fin()
-        Clock.schedule_once(self._curseur_fin, 0)
-        self._suggerer()
-
 
 class ChoiceField3D(BoxLayout):
     """Choix : puces (≤ 5 options) ou liste en fenêtre (davantage)."""

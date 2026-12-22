@@ -17,7 +17,7 @@ Version Android (Kivy/KivyMD) du générateur d'autorisations.
 ## Fonctionnalités
 - 3 autorisations + mode "Les trois ensemble"
 - Validation des champs
-- Suggestions de noms et de lieux : chaque proposition s’insère uniquement après sélection par l’utilisateur.
+- Suggestions de saisie fournies par le clavier du téléphone ; aucune suggestion de nom intégrée n’est affichée dans les champs.
 - Génération **Word (.docx)** avec l'en-tête officiel
 - Sauvegarde `.json` à côté du `.docx` pour **rouvrir et corriger** sans ressaisir
 - Partage Android (best effort)

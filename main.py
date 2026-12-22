@@ -233,8 +233,6 @@ class AutorisationsApp(MDApp):
                     icone, action = None, None
                     if champ.cle == "numero" or champ.cle.startswith("numero_"):
                         icone, action = "counter", self._numero_auto
-                    elif noms_benin.categorie(champ):
-                        icone, action = "book-open-variant", self._repertoire_depuis_champ
                     w = TextField3D(champ, accent, valeur, on_change=self._changed, on_validate=self._suivant,
                                     on_focus=self._defiler, on_pick_date=self._open_date_picker,
                                     action_icone=icone, on_action=action)
@@ -414,10 +412,6 @@ class AutorisationsApp(MDApp):
         n = outils.prochain_numero(auto)
         champ_w.set_value(str(n))
         self._toast(f"N° d'ordre proposé : {n} (dernier de l'année + 1)")
-
-    def _repertoire_depuis_champ(self, champ_w):
-        cat = noms_benin.categorie(champ_w.champ)
-        ecrans.ouvrir_repertoire(self.accent, cat, on_pick=lambda v: champ_w._choisir(v))
 
     def ouvrir_historique(self):
         ecrans.ouvrir_historique(self.accent, moteur.DOSSIER_SORTIES, self._libelles(),
