@@ -281,7 +281,7 @@ class TextField3D(BoxLayout):
             foreground_color=TEXTE, hint_text_color=GRIS, cursor_color=accent,
             selection_color=[accent[0], accent[1], accent[2], .3],
             padding=[dp(14), dp(14), dp(14), dp(8)], text_validate_unfocus=False, unfocus_on_touch=False,
-            input_type="tel" if g == "telephone" else "number" if g == "date" else "text",
+            input_type="tel" if g == "telephone" else "number" if g == "date" else "null",
         )
         self.inset.add_widget(self.input)
         row.add_widget(self.inset)
