@@ -1,0 +1,123 @@
+diff --git a/ecrans.py b/ecrans.py
+index 4bedacc..37f3fcc 100644
+--- a/ecrans.py
++++ b/ecrans.py
+@@ -343,13 +343,14 @@ class Accueil(ModalView):
+     t3 = NumericProperty(0)
+     clignote = NumericProperty(.35)
+ 
+-    # (texte, taille sp, couleur, gras, hauteur relative de base, propriété d'apparition)
++    # (texte, taille sp, couleur, gras, hauteur relative, propriété d'apparition, épaisseur 3D, couleur de tranche)
+     TEXTES = (
+-        ("BIENVENUE", 36, "#FCD116", True, .385, "t1"),
+-        ("à la Mairie de Djidja", 22, "#FFFFFF", True, .325, "t2"),
+-        ("Commune de Djidja  ·  Département du Zou", 12, "#CFE8DA", False, .255, "t3"),
+-        ("Génération des autorisations administratives", 12, "#CFE8DA", False, .225, "t3"),
+-        ("Touchez l'écran pour continuer", 11, "#FFFFFF", False, .07, "clignote"),
++        ("BIENVENUE", 42, "#FCD116", True, .485, "t1", 7, "#8A5A00"),
++        ("à la Mairie de Djidja", 24, "#FFFFFF", True, .420, "t2", 4, "#0A2F1D"),
++        ("Commune de Djidja  ·  Département du Zou", 13, "#CFE8DA", True, .335, "t3", 2, "#06251A"),
++        ("Autorisations de retrait de corps,", 13, "#FFFFFF", False, .275, "t3", 1, "#06251A"),
++        ("d'inhumation et de manifestation", 13, "#FFFFFF", False, .245, "t3", 1, "#06251A"),
++        ("Touchez l'écran pour continuer", 12, "#FFFFFF", False, .075, "clignote", 1, "#06251A"),
+     )
+ 
+     def __init__(self, logo, on_fin=None, **kw):
+@@ -390,17 +391,18 @@ class Accueil(ModalView):
+             self._c_trait = Color(.99, .82, .09, 0)
+             self._trait = Rectangle()
+ 
++        # Relief 3D : des copies décalées (la tranche) sous le texte de face
+         self._labels = []
+-        for txt, taille, coul, gras, y, prop in self.TEXTES:
+-            paire = []
+-            for decalage, couleur in ((1, [0, 0, 0, .45]), (0, hexc(coul))):
+-                lbl = Label(text=txt, bold=gras, font_size=sp(taille), color=couleur, halign="center",
+-                            valign="middle", size_hint=(1, None), height=dp(taille * 2.2), opacity=0)
+-                lbl.bind(width=lambda i, w: setattr(i, "text_size", (w - dp(24), None)))
+-                lbl._decalage = decalage
+-                paire.append(lbl)
++        for txt, taille, coul, gras, y, prop, relief, tranche in self.TEXTES:
++            couches = []
++            for i in range(relief, -1, -1):
++                lbl = Label(text=txt, bold=gras, font_size=sp(taille), color=hexc(tranche if i else coul),
++                            halign="center", valign="middle", size_hint=(None, None),
++                            height=dp(taille * 2.2), opacity=0)
++                lbl.bind(width=lambda w_, w: setattr(w_, "text_size", (w - dp(24), None)))
++                couches.append((i, lbl))
+                 sc.add_widget(lbl)
+-            self._labels.append((paire, y, prop))
++            self._labels.append((couches, y, prop))
+ 
+         self.add_widget(sc)
+         self.bind(echelle=self._maj, apparition=self._maj, flot=self._maj, onde=self._maj,
+@@ -424,36 +426,38 @@ class Accueil(ModalView):
+             rect.pos = (x0 + i * W / 3, y0 + H - bande if haut else y0)
+             rect.size = (W / 3 + 1, bande)
+ 
+-        hl = min(H * .32, dp(270))
++        hl = min(H * .20, dp(160))
+         wl = hl * self._tex.width / self._tex.height
+         e, a = self.echelle, min(1, self.apparition)
+-        cx, cy = x0 + W / 2, y0 + H * .62 + self.flot
++        cx, cy = x0 + W / 2, y0 + H * .68 + self.flot
+         w, h = wl * e, hl * e
+         self._logo.pos, self._logo.size = (cx - w / 2, cy - h / 2), (w, h)
+         self._c_logo.a = a
+         # ombre portée sous le logo (rétrécit quand il « monte »)
+         k = 1 - .18 * self.flot / dp(10)
+         self._ombre.size = (wl * .72 * k * e, dp(16) * k)
+-        self._ombre.pos = (cx - self._ombre.size[0] / 2, y0 + H * .62 - hl / 2 * e - dp(30))
++        self._ombre.pos = (cx - self._ombre.size[0] / 2, y0 + H * .68 - hl / 2 * e - dp(30))
+         self._c_ombre.a = .38 * a * k
+         # ondes dorées autour du logo
+         o2 = (self.onde + .5) % 1
+         for cercle, coul, o in ((self._onde1, self._c_onde1, self.onde), (self._onde2, self._c_onde2, o2)):
+             r = hl * .56 * (1 + .45 * o)
+-            cercle.circle = (cx, y0 + H * .62, r)
++            cercle.circle = (cx, y0 + H * .68, r)
+             coul.a = .5 * (1 - o) * a
+         # trait doré sous « BIENVENUE »
+-        lt = W * .30 * self.t2
+-        self._trait.pos, self._trait.size = (x0 + W / 2 - lt / 2, y0 + H * .292), (lt, dp(2.5))
+-        self._c_trait.a = self.t2
++        lt = W * .30 * max(0, min(1, self.t2))
++        self._trait.pos, self._trait.size = (x0 + W / 2 - lt / 2, y0 + H * .385), (lt, dp(2.5))
++        self._c_trait.a = max(0, min(1, self.t2))
+ 
+-        for paire, base, prop in self._labels:
++        for couches, base, prop in self._labels:
+             t = getattr(self, prop)
+-            for lbl in paire:
+-                dx = lbl._decalage
+-                lbl.opacity = t
+-                glisse = (1 - min(1, t)) * .035 if prop != "clignote" else 0
+-                lbl.pos_hint = {"center_x": .5 + (.004 if dx else 0), "center_y": base - glisse - (.003 if dx else 0)}
++            mobile = prop != "clignote"
++            glisse = (1 - t) * H * .05 if mobile else 0   # t dépasse 1 avec out_back : petit rebond
++            balance = self.flot * .35 if prop in ("t1", "t2") else 0
++            for i, lbl in couches:
++                lbl.width = W
++                lbl.opacity = max(0, min(1, t))
++                lbl.center = (x0 + W / 2 + dp(i * .6), y0 + H * base - glisse + balance - dp(i))
+ 
+     def demarrer(self):
+         flot = Animation(flot=dp(10), d=1.5, t="in_out_sine") + Animation(flot=0, d=1.5, t="in_out_sine")
+@@ -464,11 +468,11 @@ class Accueil(ModalView):
+         clig.repeat = True
+         Animation(echelle=1, d=1.0, t="out_back").start(self)
+         Animation(apparition=1, d=.6, t="out_cubic").start(self)
+-        Clock.schedule_once(lambda dt: Animation(t1=1, d=.8, t="out_cubic").start(self), .55)
+-        Clock.schedule_once(lambda dt: Animation(t2=1, d=.8, t="out_cubic").start(self), .85)
++        Clock.schedule_once(lambda dt: Animation(t1=1, d=.8, t="out_back").start(self), .55)
++        Clock.schedule_once(lambda dt: Animation(t2=1, d=.8, t="out_back").start(self), .85)
+         Clock.schedule_once(lambda dt: Animation(t3=1, d=.8, t="out_cubic").start(self), 1.15)
+         Clock.schedule_once(lambda dt: (flot.start(self), onde.start(self), clig.start(self)), .9)
+-        Clock.schedule_once(self._fermer, 4.2)
++        Clock.schedule_once(self._fermer, 5.5)
+ 
+     def _fermer(self, *_):
+         if self._ferme:
+diff --git a/presplash.png b/presplash.png
+index 96318bf..e7ade71 100644
+Binary files a/presplash.png and b/presplash.png differ
