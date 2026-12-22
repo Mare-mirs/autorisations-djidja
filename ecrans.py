@@ -14,12 +14,12 @@ from kivy.uix.floatlayout import FloatLayout
 from kivy.uix.label import Label
 from kivy.uix.modalview import ModalView
 from kivy.uix.scrollview import ScrollView
-from kivy.uix.textinput import TextInput
 from kivy.utils import get_color_from_hex as hexc
 
 import noms_benin
 import outils
-from widgets3d import (GRIS, ROUGE, TEXTE, Btn3D, Chip3D, Inset, Raised, clair, etiquette, sombre)
+from widgets3d import (GRIS, ROUGE, TEXTE, Btn3D, Chip3D, ImeSafeTextInput, Inset, Raised, clair, etiquette,
+                       sombre)
 
 FOND = hexc("#F4F0E6")
 CATEGORIES = (("nom", "Noms"), ("prenoms", "Prénoms"), ("arrondissement", "Arrondissements"),
@@ -56,10 +56,11 @@ class Ecran(ModalView):
 
 def champ_recherche(accent, hint, on_text):
     inset = Inset(accent=accent, size_hint_y=None, height=dp(52))
-    ti = TextInput(multiline=False, hint_text=hint, font_size=sp(16), background_normal="", background_active="",
-                   background_color=(0, 0, 0, 0), foreground_color=TEXTE, hint_text_color=GRIS,
-                   cursor_color=accent, padding=[dp(14), dp(14), dp(14), dp(8)], unfocus_on_touch=False,
-                   input_type="text", keyboard_suggestions=True)
+    ti = ImeSafeTextInput(multiline=False, hint_text=hint, font_size=sp(16), background_normal="",
+                          background_active="", background_color=(0, 0, 0, 0), foreground_color=TEXTE,
+                          hint_text_color=GRIS, cursor_color=accent,
+                          padding=[dp(14), dp(14), dp(14), dp(8)], unfocus_on_touch=False,
+                          input_type="text", keyboard_suggestions=True)
     ti.bind(focus=lambda i, v: setattr(inset, "focused", v), text=lambda i, v: on_text(v))
     inset.add_widget(ti)
     return inset, ti
@@ -296,10 +297,10 @@ def saisir_code(accent, titre, texte_bouton, valider, annulable=True, consigne="
     if consigne:
         carte.add_widget(etiquette(consigne, 12, GRIS, False, "center"))
     inset = Inset(accent=accent, size_hint_y=None, height=dp(56))
-    ti = TextInput(multiline=False, password=True, input_type="number", font_size=sp(24), halign="center",
-                   background_normal="", background_active="", background_color=(0, 0, 0, 0),
-                   foreground_color=TEXTE, cursor_color=accent, padding=[dp(14), dp(12), dp(14), 0],
-                   hint_text="••••", hint_text_color=GRIS, unfocus_on_touch=False)
+    ti = ImeSafeTextInput(multiline=False, password=True, input_type="number", font_size=sp(24), halign="center",
+                          background_normal="", background_active="", background_color=(0, 0, 0, 0),
+                          foreground_color=TEXTE, cursor_color=accent, padding=[dp(14), dp(12), dp(14), 0],
+                          hint_text="••••", hint_text_color=GRIS, unfocus_on_touch=False)
     ti.bind(focus=lambda i, v: setattr(inset, "focused", v))
     inset.add_widget(ti)
     carte.add_widget(inset)

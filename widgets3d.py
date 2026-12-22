@@ -25,6 +25,35 @@ VERT = [.04, .48, .29, 1]
 ROUGE = hexc("#DC2626")
 
 
+class ImeSafeTextInput(TextInput):
+    """Prevent Kivy 2.2.1 from duplicating Android IME composing text."""
+
+    def _remove_ime_composition(self):
+        composition = self._ime_composition
+        cursor = self._ime_cursor
+        if composition and cursor is not None:
+            end = self.cursor_index(cursor)
+            start = end - len(composition)
+            if start >= 0 and self.text[start:end] == composition:
+                cursor_index = self.cursor_index()
+                self.text = self.text[:start] + self.text[end:]
+                if cursor_index >= end:
+                    cursor_index -= len(composition)
+                elif cursor_index > start:
+                    cursor_index = start
+                self.cursor = self.get_cursor_from_index(cursor_index)
+        self._ime_composition = ""
+        self._ime_cursor = None
+
+    def keyboard_on_textinput(self, window, text):
+        self._remove_ime_composition()
+        return super().keyboard_on_textinput(window, text)
+
+    def _unbind_keyboard(self):
+        super()._unbind_keyboard()
+        self._remove_ime_composition()
+
+
 def sombre(c, k=0.68):
     return [c[0] * k, c[1] * k, c[2] * k, 1]
 
@@ -290,7 +319,7 @@ class TextField3D(BoxLayout):
             value = fmt_tel(value)
         elif g == "date":
             value = fmt_date(value)
-        self.input = TextInput(
+        self.input = ImeSafeTextInput(
             text=value or "", multiline=False, write_tab=False, hint_text=champ.aide or "",
             font_size=sp(17), background_normal="", background_active="", background_color=(0, 0, 0, 0),
             foreground_color=TEXTE, hint_text_color=GRIS, cursor_color=accent,
