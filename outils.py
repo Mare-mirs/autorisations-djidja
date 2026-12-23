@@ -150,18 +150,13 @@ def pour_duplication(saisie: dict) -> dict:
 # Sauvegarde / restauration
 # --------------------------------------------------------------------------
 def dossier_sauvegardes() -> Path:
+    # Android : stockage privé ; le partage publie ensuite la copie dans Download.
     if PLATFORM == "android":
-        return Path("/storage/emulated/0/Download/AutorisationsMairieDjidja")
+        return DOSSIER_SORTIES.parent / "sauvegardes"
     return RACINE / "sauvegardes"
 
 
 def sauvegarder(dossier_sorties: Path, destination: Path | None = None) -> Path:
-    if PLATFORM == "android":
-        try:
-            from android.permissions import Permission, request_permissions  # type: ignore
-            request_permissions([Permission.WRITE_EXTERNAL_STORAGE])
-        except Exception:
-            pass
     destination = Path(destination) if destination else dossier_sauvegardes()
     destination.mkdir(parents=True, exist_ok=True)
     chemin = destination / f"Sauvegarde_Djidja_{dt.datetime.now():%Y-%m-%d_%H%M}.zip"

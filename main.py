@@ -4,6 +4,7 @@ from __future__ import annotations
 UI uniquement. La logique métier reste dans modeles.py / moteur.py / stockage.py / partage.py.
 Nouveautés : widgets3d.py (style relief), noms_benin.py (suggestions de noms), brouillon automatique.
 """
+import time
 from datetime import datetime
 from pathlib import Path
 
@@ -29,8 +30,9 @@ import ecrans
 import moteur
 import noms_benin
 import outils
+from config import PLATFORM
 from modeles import AUTORISATIONS, ENSEMBLE, TYPES
-from partage import partager_docx, partager_fichier
+from partage import choisir_sauvegarde, partager_docx, partager_fichier
 from widgets3d import (Btn3D, Chip3D, ChoiceField3D, Raised, TextField3D, Tuile3D,  # noqa: F401  (Raised/Btn3D utilisés dans ui.kv)
                        clair, etiquette, sombre)
 
@@ -203,7 +205,7 @@ class AutorisationsApp(MDApp):
             ligne = BoxLayout(size_hint_y=None, height=dp(68), spacing=dp(10), padding=[0, 0, 0, dp(8)])
             for cle in AUTORISATIONS:
                 couleur = hexc(TYPES_UI[cle][0])
-                actif = True if not inclure else cle in inclure
+                actif = True if inclure is None else cle in inclure
                 chip = Chip3D(text=TYPES[cle].menu, accent=couleur, font_size_sp=12, selected=actif,
                               padding=[dp(6), dp(4)], radius=dp(14), depth=dp(4))
                 chip.bind(on_release=lambda w: (setattr(w, "selected", not w.selected), self._changed()))
@@ -233,8 +235,6 @@ class AutorisationsApp(MDApp):
                     icone, action = None, None
                     if champ.cle == "numero" or champ.cle.startswith("numero_"):
                         icone, action = "counter", self._numero_auto
-                    elif noms_benin.categorie(champ):
-                        icone, action = "book-open-variant", self._repertoire_depuis_champ
                     w = TextField3D(champ, accent, valeur, on_change=self._changed, on_validate=self._suivant,
                                     on_focus=self._defiler, on_pick_date=self._open_date_picker,
                                     action_icone=icone, on_action=action)
@@ -282,7 +282,15 @@ class AutorisationsApp(MDApp):
 
     def on_pause(self):
         self._save_draft()
+        self._pause_depuis = time.time()
         return True
+
+    def on_resume(self):
+        # Redemande le code après plus d'une minute hors de l'application
+        # (pas après un simple passage par le menu de partage).
+        depuis, self._pause_depuis = getattr(self, "_pause_depuis", None), None
+        if depuis and time.time() - depuis > 60:
+            self._verrou_demarrage()
 
     def on_stop(self):
         self._save_draft()
@@ -415,10 +423,6 @@ class AutorisationsApp(MDApp):
         champ_w.set_value(str(n))
         self._toast(f"N° d'ordre proposé : {n} (dernier de l'année + 1)")
 
-    def _repertoire_depuis_champ(self, champ_w):
-        cat = noms_benin.categorie(champ_w.champ)
-        ecrans.ouvrir_repertoire(self.accent, cat, on_pick=lambda v: champ_w._choisir(v))
-
     def ouvrir_historique(self):
         ecrans.ouvrir_historique(self.accent, moteur.DOSSIER_SORTIES, self._libelles(),
                                  self._corriger, self._dupliquer, self._partager_rec)
@@ -458,17 +462,26 @@ class AutorisationsApp(MDApp):
         except Exception as e:
             self._show_dialog("Sauvegarde impossible", str(e))
             return
-        self._show_dialog("Sauvegarde créée", f"{chemin}\n\nGardez ce fichier en lieu sûr (Drive, WhatsApp, ordinateur).")
-        partager_fichier(chemin, "application/zip")
+        ok, message = partager_fichier(chemin, "application/zip")
+        self._show_dialog("Sauvegarde créée", f"{chemin.name}\n{message or chemin}\n\n"
+                          "Gardez ce fichier en lieu sûr (Drive, WhatsApp, ordinateur).")
 
     def _restaurer(self):
+        if PLATFORM == "android":
+            try:
+                choisir_sauvegarde(Path(self.user_data_dir) / "restauration.zip", self._restaurer_fichier,
+                                   lambda m: self._show_dialog("Restauration impossible", m))
+            except Exception as e:
+                self._show_dialog("Restauration impossible", str(e))
+            return
         gestionnaire = MDFileManager(exit_manager=lambda *a: gestionnaire.close(), ext=[".zip"],
                                      select_path=lambda p: self._restaurer_fichier(p, gestionnaire))
         debut = outils.dossier_sauvegardes()
         gestionnaire.show(str(debut if debut.exists() else Path(self.user_data_dir)))
 
-    def _restaurer_fichier(self, chemin, gestionnaire):
-        gestionnaire.close()
+    def _restaurer_fichier(self, chemin, gestionnaire=None):
+        if gestionnaire:
+            gestionnaire.close()
         try:
             docs, noms = outils.restaurer(Path(chemin), moteur.DOSSIER_SORTIES)
         except Exception as e:
@@ -484,8 +497,10 @@ class AutorisationsApp(MDApp):
             return ""
 
     def _verrou_demarrage(self, *_):
-        if self._code_actuel():
-            self._demander_code("Application verrouillée", "OUVRIR", annulable=False, apres=lambda: None)
+        if self._code_actuel() and not getattr(self, "_verrouille", False):
+            self._verrouille = True
+            self._demander_code("Application verrouillée", "OUVRIR", annulable=False,
+                                apres=lambda: setattr(self, "_verrouille", False))
 
     def _demander_code(self, titre, bouton, annulable, apres):
         def valider(code):
