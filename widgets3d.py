@@ -20,6 +20,7 @@ from kivy.uix.widget import Widget
 from kivy.utils import get_color_from_hex as hexc
 
 import noms_benin
+import re
 
 TEXTE = hexc("#1C1917")
 GRIS = hexc("#A8A29E")
@@ -281,22 +282,21 @@ def fmt_date(t):
     return out
 
 
-def _curseur_apres_formatage(original, formate, position):
-    if position >= len(original):
-        return len(formate)
-    chiffres_avant = sum(c.isdigit() for c in original[:position])
-    if not chiffres_avant:
-        return 0
-    index = 0
-    for caractere in formate:
-        index += 1
-        if caractere.isdigit():
-            chiffres_avant -= 1
-            if not chiffres_avant:
-                break
-    if original[:position].endswith((" ", "/")) and index < len(formate) and formate[index] in " /":
-        index += 1
-    return index
+def mettre_en_forme_saisie(genre, texte):
+    """Mise en forme d'un numéro ou d'une date UNE FOIS la saisie terminée.
+
+    Une saisie inattendue est laissée telle quelle : la validation la signalera.
+    """
+    t = texte.strip()
+    if genre == "telephone":
+        local = re.sub(r"^(\+|00)\s*229", "", t)
+        if local != t and len(_chiffres(local, 20)) == 10:
+            t = local
+        if re.fullmatch(r"[\d .-]+", t) and len(_chiffres(t, 20)) <= 15:
+            return fmt_tel(t)
+    elif genre == "date" and re.fullmatch(r"\d{8}", t):
+        return fmt_date(t)
+    return texte
 
 
 class TextField3D(BoxLayout):
@@ -356,7 +356,7 @@ class TextField3D(BoxLayout):
 
     # -- API commune
     def get_value(self):
-        return self.input.text
+        return mettre_en_forme_saisie(self.champ.genre, self.input.text)
 
     def set_value(self, v):
         self.input.text = "" if v is None else str(v)
@@ -376,15 +376,6 @@ class TextField3D(BoxLayout):
     def _text(self, inst, text):
         if self._lock:
             return
-        g = self.champ.genre
-        nouveau = fmt_tel(text) if g == "telephone" else fmt_date(text) if g == "date" else text
-        if nouveau != text:
-            position = _curseur_apres_formatage(text, nouveau, inst.cursor_index())
-            self._lock = True
-            inst.text = nouveau
-            self._lock = False
-            inst.cursor = inst.get_cursor_from_index(position)
-            Clock.schedule_once(lambda dt: setattr(inst, "cursor", inst.get_cursor_from_index(position)), 0)
         self.inset.error = False
         self._suggerer()
         if self._on_change:
@@ -398,6 +389,9 @@ class TextField3D(BoxLayout):
                 self._on_focus(self)
         else:
             self._masquer()
+            forme = mettre_en_forme_saisie(self.champ.genre, self.input.text)
+            if forme != self.input.text:
+                self.input.text = forme
 
     def _valider(self, *_):
         if self._on_validate:
