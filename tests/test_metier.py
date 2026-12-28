@@ -11,16 +11,14 @@ from pathlib import Path
 import pytest
 
 from autorisations.dates import date_courte, date_longue, lire_date
-from autorisations.moteur import _nettoyer, ErreursSaisie, valeur_par_defaut
-from autorisations.modeles import SIGNATAIRE_LABELS, TYPES, AUTORISATIONS
-from autorisations.noms_benin import fusionner, mettre_en_forme, normaliser, suggerer
+from autorisations.modeles import SIGNATAIRE_LABELS, TYPES
+from autorisations.moteur import ErreursSaisie, _nettoyer, preparer, valeur_par_defaut
+from autorisations.noms_benin import fusionner, mettre_en_forme, normaliser
 from autorisations.sauvegarde import restaurer
 from autorisations.securite import attente, hacher_code, verifier_code
 from autorisations.stockage import pour_duplication
 from autorisations.verification import doublons, prochain_numero
-from autorisations.moteur import preparer
 
-from pathlib import Path
 _TMP = Path(tempfile.gettempdir()) / "djidja_tests"
 _TMP.mkdir(parents=True, exist_ok=True)
 
