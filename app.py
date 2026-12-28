@@ -68,6 +68,7 @@ class AutorisationsApp(App):
     bg = ColorProperty(FOND)
     accent = ColorProperty(VERT_FONCE)
     logo = StringProperty(str(config.DOSSIER_IMAGES / "logo_mairie.png"))
+    status_text = StringProperty("")
     type_label = StringProperty("Retrait de corps")
 
     # ---------------- démarrage ----------------
