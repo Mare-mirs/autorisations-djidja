@@ -28,7 +28,7 @@ jobs:
   build:
     name: Compiler l'APK de débogage
     needs: qualite
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -62,6 +62,7 @@ jobs:
           key: buildozer-v4-${{ hashFiles('buildozer.spec') }}
       - name: Compiler l'APK de débogage
         run: |
+          set -o pipefail
           buildozer -v android debug 2>&1 | tee build.log
       - name: Résumé en cas d'échec
         if: failure()
@@ -89,7 +90,7 @@ jobs:
     name: Build signé + Release GitHub
     needs: build
     if: startsWith(github.ref, 'refs/tags/v')
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -121,6 +122,7 @@ jobs:
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
+          set -o pipefail
           buildozer -v android release 2>&1 | tee build.log
       - uses: actions/upload-artifact@v4
         if: always()

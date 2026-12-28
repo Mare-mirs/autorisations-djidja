@@ -8,8 +8,8 @@ version = 0.2.0
 
 requirements = python3,kivy==2.2.1,kivymd==1.1.1,python-docx==1.1.2,lxml,pillow,typing_extensions,pyjnius,android
 
-icon.filename = %(source.dir)s/icone.png
-presplash.filename = %(source.dir)s/presplash.png
+icon.filename = %(source.dir)s/assets/icone.png
+presplash.filename = %(source.dir)s/assets/presplash.png
 android.presplash_color = #0F4D2E
 
 orientation = portrait
