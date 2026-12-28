@@ -1,12 +1,14 @@
-"""Base de noms béninois + mémoire des saisies (suggestions pendant la frappe).
+"""Base de noms béninois et mémoire des saisies (suggestions pendant la frappe).
 
-- SEED : noms/prénoms/lieux courants déjà intégrés (modifiable librement).
-- Les valeurs que vous saisissez et validez sont apprises automatiquement
-  (fichier noms_appris.json dans le stockage privé de l'app) et proposées en premier.
+- `BASE` : noms, prénoms et lieux courants déjà intégrés (modifiable librement) ;
+- les valeurs saisies puis validées sont apprises automatiquement (fichier
+  `noms_appris.json`, dans le stockage privé de l'application) et proposées
+  en premier.
 """
 from __future__ import annotations
 
 import json
+import re
 import unicodedata
 from itertools import chain
 from pathlib import Path
@@ -17,9 +19,9 @@ def _liste(texte: str) -> tuple:
 
 
 def normaliser(s: str) -> str:
+    """Forme de comparaison, sans accents ni majuscules (« Élodie » -> « elodie »)."""
     s = unicodedata.normalize("NFD", s or "")
     return "".join(c for c in s if unicodedata.category(c) != "Mn").casefold().strip()
-
 
 NOMS = _liste("""
 ABALLO ABDOU ABIODUN ABOUDOU ADAM ADAMOU ADANDE ADEGBITE ADEKAMBI ADELAKOUN ADJAHO ADJALLA
@@ -73,7 +75,7 @@ def _trier(valeurs) -> tuple:
     return tuple(sorted(set(valeurs), key=normaliser))
 
 
-SEED = {
+BASE = {
     "nom": _trier(NOMS),
     "prenoms": _trier(PRENOMS),
     "arrondissement": ARRONDISSEMENTS,
@@ -82,120 +84,143 @@ SEED = {
     "village": (),
 }
 
-_CHEMIN: Path | None = None
-_APPRIS: dict = {}
-_MAX = 300
+_chemin_fichier: Path | None = None
+_appris: dict = {}
+_MAX = 300          # entrées mémorisées par catégorie
 
 
 def init(chemin: Path) -> None:
-    """Définit le fichier de mémoire et le charge (ignore les erreurs)."""
-    global _CHEMIN, _APPRIS
-    _CHEMIN = Path(chemin)
+    """Définit le fichier de mémoire et le charge (un fichier illisible est ignoré)."""
+    global _chemin_fichier, _appris
+    _chemin_fichier = Path(chemin)
     try:
-        data = json.loads(_CHEMIN.read_text(encoding="utf-8"))
-        _APPRIS = {k: list(v) for k, v in data.items() if isinstance(v, list)}
-    except Exception:
-        _APPRIS = {}
+        data = json.loads(_chemin_fichier.read_text(encoding="utf-8"))
+        _appris = {k: list(v) for k, v in data.items() if isinstance(v, list)}
+    except (OSError, ValueError, AttributeError):
+        _appris = {}
 
 
 def categorie(champ) -> str | None:
-    """Catégorie de suggestion d'un champ (ou None)."""
+    """Catégorie de suggestion d'un champ (ou None s'il n'en a pas)."""
     if champ.genre in ("nom", "prenoms"):
         return champ.genre
-    if champ.cle in ("village", "arrondissement", "etablissement", "nature"):
+    if champ.cle in BASE:
         return champ.cle
     return None
 
 
 def suggerer(cat: str, texte: str, limite: int = 8) -> list:
+    """Valeurs commençant par `texte` : celles apprises d'abord, puis la base."""
     t = normaliser(texte)
     if not t or not cat:
         return []
     res, vus = [], set()
-    for v in chain(_APPRIS.get(cat, ()), SEED.get(cat, ())):
+    for v in chain(_appris.get(cat, ()), BASE.get(cat, ())):
         n = normaliser(v)
         if n.startswith(t) and n not in vus:
             res.append(v)
             vus.add(n)
             if len(res) >= limite:
                 break
+    # Une seule proposition, identique à la saisie : rien à suggérer
     if len(res) == 1 and normaliser(res[0]) == t:
         return []
     return res
 
 
+_CASSURES = re.compile(r"[-'’]")
+
+
+def casse_mot(mot: str) -> str:
+    """« DUPONT » et « dupont » donnent « Dupont » ; « DuPont » est respecté."""
+    if mot.isupper() or mot.islower():
+        return mot[:1].upper() + mot[1:].lower()
+    return mot
+
+
 def mettre_en_forme(cat: str, valeur: str) -> str:
+    """Écriture normalisée d'un nom (« DUPONT ») ou de prénoms (« Yves-Marie »)."""
     v = " ".join((valeur or "").split())
     if cat == "nom":
         return v.upper()
     if cat == "prenoms":
-        return "-".join(p[:1].upper() + p[1:].lower() for p in v.split("-"))
+        return "".join(m if _CASSURES.fullmatch(m) else casse_mot(m) for m in _CASSURES.split(v))
     return v
 
 
-def apprendre(cat: str, valeur: str) -> None:
+def _ajouter(cat: str, valeur: str) -> bool:
+    """Mémorise une valeur (sans écrire le fichier). Renvoie False si elle était connue."""
     v = mettre_en_forme(cat, valeur)
     if len(v) < 2 or not any(c.isalpha() for c in v):
-        return
+        return False
     n = normaliser(v)
-    liste = [x for x in _APPRIS.get(cat, []) if normaliser(x) != n]
-    liste.insert(0, v)
-    _APPRIS[cat] = liste[:_MAX]
-    if _CHEMIN:
-        try:
-            _CHEMIN.parent.mkdir(parents=True, exist_ok=True)
-            _CHEMIN.write_text(json.dumps(_APPRIS, ensure_ascii=False), encoding="utf-8")
-        except Exception:
-            pass
+    ancienne = _appris.get(cat, [])
+    liste = [x for x in ancienne if normaliser(x) != n]
+    _appris[cat] = [v] + liste[:_MAX - 1]
+    return len(liste) == len(ancienne)
+
+
+def apprendre(cat: str, valeur: str) -> None:
+    """Mémorise une valeur saisie puis validée, et l'enregistre au mieux."""
+    if _ajouter(cat, valeur):
+        _ecrire()
 
 
 # --------------------------------------------------------------------------
-# Répertoire : lecture / suppression / sauvegarde
+# Répertoire : lecture, suppression, sauvegarde
 # --------------------------------------------------------------------------
 def lister(cat: str, filtre: str = "") -> list:
-    """[(valeur, appris)] : vos noms d'abord, puis la base intégrée (filtre = début de mot)."""
+    """[(valeur, appris)] : valeurs apprises d'abord, puis base intégrée.
+
+    `filtre` garde les valeurs dont l'écriture ou l'un des mots commence par
+    ces lettres.
+    """
     t = normaliser(filtre)
     res, vus = [], set()
-    for appris, source in ((True, _APPRIS.get(cat, ())), (False, SEED.get(cat, ()))):
+    for appris, source in ((True, _appris.get(cat, ())), (False, BASE.get(cat, ()))):
         for v in source:
             n = normaliser(v)
             if n in vus:
                 continue
-            if not t or any(mot.startswith(t) for mot in n.replace("-", " ").split()) or n.startswith(t):
+            mots = n.replace("-", " ").split()
+            if not t or n.startswith(t) or any(mot.startswith(t) for mot in mots):
                 res.append((v, appris))
                 vus.add(n)
     return res
 
 
 def supprimer(cat: str, valeur: str) -> None:
-    """Supprime un nom appris (la base intégrée n'est pas modifiable ici)."""
+    """Oublie une valeur apprise (la base intégrée ne se modifie pas ici)."""
     n = normaliser(valeur)
-    _APPRIS[cat] = [x for x in _APPRIS.get(cat, []) if normaliser(x) != n]
+    _appris[cat] = [x for x in _appris.get(cat, []) if normaliser(x) != n]
     _ecrire()
 
 
 def donnees_apprises() -> dict:
-    return {k: list(v) for k, v in _APPRIS.items()}
+    """Copie des valeurs apprises (pour la sauvegarde)."""
+    return {k: list(v) for k, v in _appris.items()}
 
 
 def fusionner(data: dict) -> int:
-    """Ajoute des noms appris (restauration d'une sauvegarde). Retourne le nombre ajouté."""
+    """Ajoute les valeurs d'une sauvegarde. Renvoie le nombre réellement ajouté."""
     ajoutes = 0
     for cat, valeurs in (data or {}).items():
-        if cat not in SEED or not isinstance(valeurs, list):
+        if cat not in BASE or not isinstance(valeurs, list):
             continue
-        connus = {normaliser(x) for x in _APPRIS.get(cat, [])}
         for v in reversed(valeurs):
-            if isinstance(v, str) and normaliser(v) not in connus:
-                apprendre(cat, v)
+            if isinstance(v, str) and _ajouter(cat, v):
                 ajoutes += 1
+    if ajoutes:
+        _ecrire()
     return ajoutes
 
 
 def _ecrire() -> None:
-    if _CHEMIN:
-        try:
-            _CHEMIN.parent.mkdir(parents=True, exist_ok=True)
-            _CHEMIN.write_text(json.dumps(_APPRIS, ensure_ascii=False), encoding="utf-8")
-        except Exception:
-            pass
+    """Écrit le fichier de mémoire, si un emplacement a été défini."""
+    if _chemin_fichier is None:
+        return
+    try:
+        _chemin_fichier.parent.mkdir(parents=True, exist_ok=True)
+        _chemin_fichier.write_text(json.dumps(_appris, ensure_ascii=False), encoding="utf-8")
+    except OSError:
+        pass    # mémoire de confort : un échec d'écriture n'interrompt pas la saisie

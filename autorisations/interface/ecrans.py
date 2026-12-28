@@ -1,4 +1,4 @@
-"""Écrans secondaires (fenêtres plein écran) : répertoire, documents, aperçu, menu, code."""
+"""Écrans de l'application : accueil animé, répertoire, historique, aperçu."""
 from __future__ import annotations
 
 from kivy.animation import Animation
@@ -6,8 +6,8 @@ from kivy.clock import Clock
 from kivy.core.image import Image as CoreImage
 from kivy.graphics import Color, Ellipse, Line, Rectangle, RoundedRectangle
 from kivy.graphics.texture import Texture
-from kivy.properties import NumericProperty
 from kivy.metrics import dp, sp
+from kivy.properties import NumericProperty
 from kivy.uix.behaviors import ButtonBehavior
 from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.floatlayout import FloatLayout
@@ -16,13 +16,12 @@ from kivy.uix.modalview import ModalView
 from kivy.uix.scrollview import ScrollView
 from kivy.utils import get_color_from_hex as hexc
 
-import noms_benin
-import outils
-from widgets3d import (GRIS, ROUGE, TEXTE, Btn3D, Chip3D, ImeSafeTextInput, Inset, Raised, clair, etiquette,
-                       sombre)
+from autorisations import noms_benin
+from autorisations.interface import style
+from autorisations.interface.style import clair, sombre
+from autorisations.interface.widgets3d import Btn3D, Chip3D, ImeSafeTextInput, Inset, Raised, etiquette
 
-FOND = hexc("#F4F0E6")
-CATEGORIES = (("nom", "Noms"), ("prenoms", "Prénoms"), ("arrondissement", "Arrondissements"),
+CATÉGORIES = (("nom", "Noms"), ("prenoms", "Prénoms"), ("arrondissement", "Arrondissements"),
               ("village", "Villages"), ("etablissement", "Établissements"), ("nature", "Manifestations"))
 
 
@@ -34,7 +33,7 @@ class Ecran(ModalView):
                          auto_dismiss=False, **kw)
         fond = BoxLayout(orientation="vertical")
         with fond.canvas.before:
-            Color(*FOND)
+            Color(*style.FOND)
             rect = Rectangle(pos=fond.pos, size=fond.size)
         fond.bind(pos=lambda i, v: setattr(rect, "pos", v), size=lambda i, v: setattr(rect, "size", v))
         barre = Raised(size_hint_y=None, height=dp(66), face_color=accent, radius=0, depth=dp(5),
@@ -54,14 +53,14 @@ class Ecran(ModalView):
         self.accent = accent
 
 
-def champ_recherche(accent, hint, on_text):
+def champ_recherche(accent, indicatif, on_texte):
     inset = Inset(accent=accent, size_hint_y=None, height=dp(52))
-    ti = ImeSafeTextInput(multiline=False, hint_text=hint, font_size=sp(16), background_normal="",
-                          background_active="", background_color=(0, 0, 0, 0), foreground_color=TEXTE,
-                          hint_text_color=GRIS, cursor_color=accent,
-                          padding=[dp(14), dp(14), dp(14), dp(8)], unfocus_on_touch=False,
-                          input_type="null", keyboard_suggestions=False)
-    ti.bind(focus=lambda i, v: setattr(inset, "focused", v), text=lambda i, v: on_text(v))
+    ti = ImeSafeTextInput(multiline=False, hint_text=indicatif, font_size=sp(16), background_normal="",
+                          background_active="", background_color=(0, 0, 0, 0),
+                          foreground_color=style.ENCRE, hint_text_color=style.GRIS_CLAIR,
+                          cursor_color=accent, padding=[dp(14), dp(14), dp(14), dp(8)],
+                          unfocus_on_touch=False, input_type="null", keyboard_suggestions=False)
+    ti.bind(focus=lambda i, v: setattr(inset, "focused", v), text=lambda i, v: on_texte(v))
     inset.add_widget(ti)
     return inset, ti
 
@@ -81,11 +80,11 @@ class Ligne(ButtonBehavior, BoxLayout):
         self.bind(pos=lambda i, v: setattr(self._r, "pos", v), size=lambda i, v: setattr(self._r, "size", v),
                   state=lambda i, s: setattr(self._c, "rgba", (.88, .93, 1, 1) if s == "down" else (1, 1, 1, 1)))
         col = BoxLayout(orientation="vertical")
-        for txt, taille, gras, coul in ((texte, 16, True, TEXTE), (sous_texte, 11, False, GRIS)):
+        for txt, taille, gras, coul in ((texte, 16, True, style.ENCRE), (sous_texte, 11, False, style.GRIS)):
             if txt:
-                l = Label(text=txt, bold=gras, font_size=sp(taille), color=coul, halign="left", valign="middle")
-                l.bind(size=lambda i, s: setattr(i, "text_size", s))
-                col.add_widget(l)
+                lbl = Label(text=txt, bold=gras, font_size=sp(taille), color=coul, halign="left", valign="middle")
+                lbl.bind(size=lambda i, s: setattr(i, "text_size", s))
+                col.add_widget(lbl)
         self.add_widget(col)
 
 
@@ -100,15 +99,15 @@ def liste_defilante():
 # --------------------------------------------------------------------------
 # Répertoire des noms
 # --------------------------------------------------------------------------
-def ouvrir_repertoire(accent, cat_initiale="nom", on_pick=None, on_change=None):
+def ouvrir_repertoire(accent, categorie_initiale="nom", on_choisir=None, on_changement=None):
     ecran = Ecran("Répertoire des noms", accent)
-    etat = {"cat": cat_initiale if cat_initiale in dict(CATEGORIES) else "nom", "q": ""}
+    etat = {"cat": categorie_initiale if categorie_initiale in dict(CATÉGORIES) else "nom", "q": ""}
 
     barre = ScrollView(size_hint_y=None, height=dp(62), do_scroll_y=False, bar_width=0)
     ligne = BoxLayout(size_hint=(None, 1), spacing=dp(10), padding=[0, 0, 0, dp(8)])
     ligne.bind(minimum_width=ligne.setter("width"))
     chips = {}
-    for cle, lib in CATEGORIES:
+    for cle, lib in CATÉGORIES:
         c = Chip3D(text=lib, accent=accent, size_hint=(None, 1), width=dp(30) + len(lib) * dp(10),
                    font_size_sp=13, depth=dp(4), radius=dp(12), selected=(cle == etat["cat"]))
         c.bind(on_release=lambda w, k=cle: (etat.__setitem__("cat", k), rafraichir()))
@@ -117,31 +116,27 @@ def ouvrir_repertoire(accent, cat_initiale="nom", on_pick=None, on_change=None):
     barre.add_widget(ligne)
     ecran.corps.add_widget(barre)
 
-    def filtrer(q):
-        etat["q"] = q
-        rafraichir()
-
-    inset, ti = champ_recherche(accent, "Rechercher ou saisir un nouveau nom", filtrer)
+    inset, _ti = champ_recherche(accent, "Rechercher ou saisir un nouveau nom",
+                                 lambda q: (etat.__setitem__("q", q), rafraichir()))
     ecran.corps.add_widget(inset)
-    info = etiquette("", 12, GRIS)
+    info = etiquette("", 12, style.GRIS)
     ecran.corps.add_widget(info)
-    ajout = Btn3D(text="", size_hint_y=None, height=dp(0), opacity=0, face_color=accent, font_size_sp=14,
-                  radius=dp(14), depth=dp(4))
+    ajout = Btn3D(text="", size_hint_y=None, height=dp(0), opacity=0, face_color=accent,
+                  font_size_sp=14, radius=dp(14), depth=dp(4))
     ecran.corps.add_widget(ajout)
     sv, box = liste_defilante()
     ecran.corps.add_widget(sv)
 
     def ajouter(*_):
-        cat, q = etat["cat"], etat["q"].strip()
-        noms_benin.apprendre(cat, q)
-        if on_change:
-            on_change()
+        noms_benin.apprendre(etat["cat"], etat["q"].strip())
+        if on_changement:
+            on_changement()
         rafraichir()
 
     ajout.bind(on_release=ajouter)
 
-    def supprimer(cat, v):
-        noms_benin.supprimer(cat, v)
+    def supprimer(categorie, valeur):
+        noms_benin.supprimer(categorie, valeur)
         rafraichir()
 
     def rafraichir():
@@ -151,28 +146,31 @@ def ouvrir_repertoire(accent, cat_initiale="nom", on_pick=None, on_change=None):
         res = noms_benin.lister(cat, q)
         box.clear_widgets()
         total = len(noms_benin.lister(cat))
-        mine = sum(1 for _, a in res if a)
-        info.text = (f"{len(res)} résultat(s) sur {total}" if q else f"{total} entrées  ·  dont {mine} ajoutées par vous"
-                     ) + ("  ·  touchez un nom pour l'utiliser" if on_pick else "")
+        ajoutes_par_vous = sum(1 for _, a in res if a)
+        info.text = (f"{len(res)} résultat(s) sur {total}" if q else
+                     f"{total} entrées  ·  dont {ajoutes_par_vous} ajoutées par vous"
+                     ) + ("  ·  touchez un nom pour l'utiliser" if on_choisir else "")
         deja = {noms_benin.normaliser(v) for v, _ in res}
-        peut = bool(q) and len(q) >= 2 and noms_benin.normaliser(q) not in deja
+        possible = bool(q) and len(q) >= 2 and noms_benin.normaliser(q) not in deja
         mis = noms_benin.mettre_en_forme(cat, q) if q else ""
         ajout.text = f"AJOUTER « {mis} »"
-        ajout.height = dp(50) if peut else 0
-        ajout.opacity = 1 if peut else 0
-        ajout.disabled = not peut
+        ajout.height = dp(50) if possible else 0
+        ajout.opacity = 1 if possible else 0
+        ajout.disabled = not possible
         for v, appris in res[:60]:
-            l = Ligne(v, "ajouté par vous" if appris else "")
-            if on_pick:
-                l.bind(on_release=lambda w, val=v: (on_pick(val), ecran.dismiss()))
+            ligne = Ligne(v, "ajouté par vous" if appris else "")
+            if on_choisir:
+                ligne.bind(on_release=lambda w, val=v: (on_choisir(val), ecran.dismiss()))
             if appris:
-                s = Btn3D(text="SUPPRIMER", size_hint=(None, None), size=(dp(100), dp(38)), font_size_sp=11,
-                          face_color=ROUGE, radius=dp(10), depth=dp(3), pos_hint={"center_y": .5})
+                s = Btn3D(text="SUPPRIMER", size_hint=(None, None), size=(dp(100), dp(38)),
+                          font_size_sp=11, face_color=style.ERREUR, radius=dp(10), depth=dp(3),
+                          pos_hint={"center_y": .5})
                 s.bind(on_release=lambda w, val=v: supprimer(cat, val))
-                l.add_widget(s)
-            box.add_widget(l)
+                ligne.add_widget(s)
+            box.add_widget(ligne)
         if len(res) > 60:
-            box.add_widget(etiquette("… tapez davantage de lettres pour affiner la liste.", 12, GRIS, False, "center"))
+            box.add_widget(etiquette("… tapez davantage de lettres pour affiner la liste.",
+                                     12, style.GRIS, False, "center"))
 
     rafraichir()
     ecran.open()
@@ -182,16 +180,17 @@ def ouvrir_repertoire(accent, cat_initiale="nom", on_pick=None, on_change=None):
 # --------------------------------------------------------------------------
 # Documents générés (historique)
 # --------------------------------------------------------------------------
-def ouvrir_historique(accent, dossier, libelles, on_corriger, on_dupliquer, on_partager):
-    from stockage import lister_enregistrements
+def ouvrir_historique(accent, enregistrements, libelles, on_corriger, on_dupliquer, on_partager):
+    """Historique ; `libelles` associe chaque type à (libellé, couleur hex)."""
     ecran = Ecran("Documents générés", accent)
-    tous = lister_enregistrements(dossier, limite=500)
-    inset, _ = champ_recherche(accent, "Rechercher par nom, prénom ou type", lambda q: rafraichir(q))
+    inset, _ti = champ_recherche(accent, "Rechercher par nom, prénom ou type",
+                                 lambda q: rafraichir(q))
     ecran.corps.add_widget(inset)
-    info = etiquette("", 12, GRIS)
+    info = etiquette("", 12, style.GRIS)
     ecran.corps.add_widget(info)
     sv, box = liste_defilante()
     ecran.corps.add_widget(sv)
+    tous = enregistrements
 
     def rafraichir(q=""):
         t = noms_benin.normaliser(q)
@@ -199,32 +198,47 @@ def ouvrir_historique(accent, dossier, libelles, on_corriger, on_dupliquer, on_p
         sel = []
         for rec in tous:
             s = rec.get("saisie") or {}
-            texte = noms_benin.normaliser(" ".join([s.get("nom", ""), s.get("prenoms", ""), s.get("defunt_nom", ""),
-                                                    libelles.get(rec.get("type"), "")]))
+            texte = noms_benin.normaliser(" ".join([s.get("nom", ""), s.get("prenoms", ""),
+                                                    s.get("defunt_nom", ""),
+                                                    libelles.get(rec.get("type"), "")[0]]))
             if not t or t in texte:
                 sel.append(rec)
-        info.text = f"{len(sel)} document(s)" + ("" if tous else "  ·  rien de généré pour l'instant")
+        total = len(tous)
+        info.text = (f"{len(sel)} document(s) affiché(s) sur {total}" if t or len(sel) < total
+                     else f"{total} document(s)")
         for rec in sel[:40]:
-            qui, sous = outils.resume(rec)
-            couleur = hexc(libelles.get("_couleur_" + str(rec.get("type")), "#0B7A4B"))
-            carte = Raised(orientation="vertical", auto_height=True, face_color=[1, 1, 1, 1], depth=dp(5),
-                           radius=dp(16), padding=[dp(12), dp(10), dp(12), dp(8)], spacing=dp(8),
+            qui, sous = _resume(rec)
+            couleur = hexc(libelles.get(rec.get("type"), ("", "#0B7A4B"))[1])
+            carte = Raised(orientation="vertical", auto_height=True, face_color=[1, 1, 1, 1],
+                           depth=dp(5), radius=dp(16),
+                           padding=[dp(12), dp(10), dp(12), dp(8)], spacing=dp(8),
                            border_color=clair(couleur, .5), border_width=dp(1.2))
-            carte.add_widget(etiquette(libelles.get(rec.get("type"), "Document"), 12, sombre(couleur, .85)))
-            carte.add_widget(etiquette(qui, 17, TEXTE))
-            carte.add_widget(etiquette(sous, 11, GRIS, False))
+            carte.add_widget(etiquette(libelles.get(rec.get("type"), ("Document", ""))[0], 12,
+                                       sombre(couleur, .85)))
+            carte.add_widget(etiquette(qui, 17, style.ENCRE))
+            carte.add_widget(etiquette(sous, 11, style.GRIS, False))
             boutons = BoxLayout(size_hint_y=None, height=dp(52), spacing=dp(10), padding=[0, dp(4), 0, dp(8)])
-            for txt, cb, coul in (("CORRIGER", on_corriger, couleur), ("DUPLIQUER", on_dupliquer, hexc("#7C3AED")),
-                                  ("PARTAGER", on_partager, hexc("#0F766E"))):
+            pour = [("CORRIGER", on_corriger, couleur), ("DUPLIQUER", on_dupliquer, hexc("#7C3AED")),
+                    ("PARTAGER", on_partager, style.SUCCESS)]
+            for txt, cb, coul in pour:
                 b = Btn3D(text=txt, font_size_sp=12, face_color=coul, radius=dp(12), depth=dp(4))
                 b.bind(on_release=lambda w, f=cb, r=rec: (ecran.dismiss(), f(r)) if f is not on_partager else f(r))
                 boutons.add_widget(b)
             carte.add_widget(boutons)
             box.add_widget(carte)
+        if len(sel) > 40:
+            box.add_widget(etiquette("… seuls les 40 premiers résultats sont affichés ; "
+                                     "affinez la recherche.", 12, style.GRIS, False, "center"))
 
     rafraichir()
     ecran.open()
     return ecran
+
+
+def _resume(rec):
+    """(qui, complément) : reprise de stockage.resume sans dépendance croisée."""
+    from autorisations import stockage
+    return stockage.resume(rec)
 
 
 # --------------------------------------------------------------------------
@@ -235,25 +249,25 @@ def ouvrir_apercu(accent, blocs, alertes, on_confirmer):
     sv, box = liste_defilante()
     ecran.corps.add_widget(sv)
     if alertes:
-        a = Raised(orientation="vertical", auto_height=True, face_color=hexc("#FFF7ED"), depth=dp(5), radius=dp(16),
-                   border_color=hexc("#FB923C"), border_width=dp(1.5), padding=[dp(14), dp(12), dp(14), dp(8)],
-                   spacing=dp(6))
-        a.add_widget(etiquette("À vérifier avant de continuer", 14, hexc("#C2410C")))
+        a = Raised(orientation="vertical", auto_height=True, face_color=style.ALERTE_FOND,
+                   depth=dp(5), radius=dp(16), border_color=style.ALERTE_BORD, border_width=dp(1.5),
+                   padding=[dp(14), dp(12), dp(14), dp(8)], spacing=dp(6))
+        a.add_widget(etiquette("À vérifier avant de continuer", 14, style.ALERTE_TITRE))
         for t in alertes:
-            a.add_widget(etiquette("•  " + t, 13, hexc("#7C2D12"), False))
+            a.add_widget(etiquette("•  " + t, 13, style.ALERTE_TEXTE, False))
         box.add_widget(a)
     for b in blocs:
-        c = Raised(orientation="vertical", auto_height=True, face_color=[1, 1, 1, 1], depth=dp(6), radius=dp(16),
-                   padding=[dp(16), dp(14), dp(16), dp(10)], spacing=dp(10))
-        c.add_widget(etiquette(f"N° d'ordre : {b['numero']}", 12, GRIS, False))
+        c = Raised(orientation="vertical", auto_height=True, face_color=[1, 1, 1, 1], depth=dp(6),
+                   radius=dp(16), padding=[dp(16), dp(14), dp(16), dp(10)], spacing=dp(10))
+        c.add_widget(etiquette(f"N° d'ordre : {b['numero']}", 12, style.GRIS, False))
         c.add_widget(etiquette(b["titre"], 16, sombre(accent, .8), halign="center"))
         for p in b["paragraphes"]:
-            c.add_widget(etiquette(p, 14, TEXTE, False))
-        c.add_widget(etiquette(f"Djidja, le {b['date']}", 13, TEXTE, False, "right"))
-        c.add_widget(etiquette(b["signataire"], 13, TEXTE, True, "right"))
+            c.add_widget(etiquette(p, 14, style.ENCRE, False))
+        c.add_widget(etiquette(f"Djidja, le {b['date']}", 13, style.ENCRE, False, "right"))
+        c.add_widget(etiquette(b["signataire"], 13, style.ENCRE, True, "right"))
         box.add_widget(c)
     barre = BoxLayout(size_hint_y=None, height=dp(76), spacing=dp(12), padding=[0, dp(8), 0, dp(14)])
-    corr = Btn3D(text="CORRIGER", size_hint_x=.36, face_color=hexc("#78716C"), font_size_sp=14)
+    corr = Btn3D(text="CORRIGER", size_hint_x=.36, face_color=style.GRIS, font_size_sp=14)
     corr.bind(on_release=lambda *_: ecran.dismiss())
     ok = Btn3D(text="CONFIRMER ET GÉNÉRER", size_hint_x=.64, face_color=accent, font_size_sp=14)
     ok.bind(on_release=lambda *_: (ecran.dismiss(), on_confirmer()))
@@ -265,77 +279,11 @@ def ouvrir_apercu(accent, blocs, alertes, on_confirmer):
 
 
 # --------------------------------------------------------------------------
-# Menu
-# --------------------------------------------------------------------------
-def ouvrir_menu(accent, entrees):
-    """entrees : [(texte, couleur_hex, callback)]"""
-    mv = ModalView(size_hint=(.9, None), height=dp(90 + 74 * len(entrees)), background="",
-                   background_color=[0, 0, 0, 0], overlay_color=[0, 0, 0, .55])
-    carte = Raised(orientation="vertical", padding=[dp(16), dp(16), dp(16), dp(10)], spacing=dp(14), radius=dp(22),
-                   depth=dp(0))
-    carte.add_widget(etiquette("Menu", 18, sombre(accent, .8)))
-    for texte, couleur, cb in entrees:
-        b = Btn3D(text=texte, face_color=hexc(couleur), font_size_sp=14, size_hint_y=None, height=dp(56),
-                  halign="left", padding=[dp(18), dp(6)])
-        b.bind(on_release=lambda w, f=cb: (mv.dismiss(), f()))
-        carte.add_widget(b)
-    mv.add_widget(carte)
-    mv.open()
-    return mv
-
-
-# --------------------------------------------------------------------------
-# Saisie d'un code (verrouillage)
-# --------------------------------------------------------------------------
-def saisir_code(accent, titre, texte_bouton, valider, annulable=True, consigne=""):
-    """valider(code) -> "" si accepté, sinon message d'erreur affiché."""
-    mv = ModalView(size_hint=(.9, None), height=dp(330), auto_dismiss=False, background="",
-                   background_color=[0, 0, 0, 0], overlay_color=[0, 0, 0, .7])
-    carte = Raised(orientation="vertical", padding=[dp(18), dp(16), dp(18), dp(10)], spacing=dp(12), radius=dp(22),
-                   depth=dp(0))
-    carte.add_widget(etiquette(titre, 18, sombre(accent, .8), halign="center"))
-    if consigne:
-        carte.add_widget(etiquette(consigne, 12, GRIS, False, "center"))
-    inset = Inset(accent=accent, size_hint_y=None, height=dp(56))
-    ti = ImeSafeTextInput(multiline=False, password=True, input_type="number", font_size=sp(24), halign="center",
-                          background_normal="", background_active="", background_color=(0, 0, 0, 0),
-                          foreground_color=TEXTE, cursor_color=accent, padding=[dp(14), dp(12), dp(14), 0],
-                          hint_text="••••", hint_text_color=GRIS, unfocus_on_touch=False)
-    ti.bind(focus=lambda i, v: setattr(inset, "focused", v))
-    inset.add_widget(ti)
-    carte.add_widget(inset)
-    msg = etiquette("", 13, ROUGE, halign="center")
-    carte.add_widget(msg)
-
-    def go(*_):
-        err = valider(ti.text.strip())
-        if err:
-            msg.text = err
-            inset.error = True
-            ti.text = ""
-        else:
-            mv.dismiss()
-
-    ti.bind(on_text_validate=go)
-    ok = Btn3D(text=texte_bouton, face_color=accent, size_hint_y=None, height=dp(54))
-    ok.bind(on_release=go)
-    carte.add_widget(ok)
-    if annulable:
-        an = Btn3D(text="ANNULER", face_color=hexc("#78716C"), size_hint_y=None, height=dp(46), font_size_sp=12)
-        an.bind(on_release=lambda *_: mv.dismiss())
-        carte.add_widget(an)
-        mv.height = dp(400)
-    mv.add_widget(carte)
-    mv.open()
-    ti.focus = True
-    return mv
-
-
-# --------------------------------------------------------------------------
 # Accueil animé : logo de la mairie + message de bienvenue
 # --------------------------------------------------------------------------
 class Accueil(ModalView):
     """Page de bienvenue affichée avant l'interface (touchez pour passer)."""
+
     echelle = NumericProperty(.55)
     apparition = NumericProperty(0)
     flot = NumericProperty(0)
@@ -345,7 +293,7 @@ class Accueil(ModalView):
     t3 = NumericProperty(0)
     clignote = NumericProperty(.35)
 
-    # (texte, taille sp, couleur, gras, hauteur relative, propriété d'apparition, épaisseur 3D, couleur de tranche)
+    # (texte, taille sp, couleur, gras, hauteur relative, propriété, épaisseur 3D, couleur de tranche)
     TEXTES = (
         ("BIENVENUE", 42, "#FCD116", True, .485, "t1", 7, "#8A5A00"),
         ("à la Mairie de Djidja", 24, "#FFFFFF", True, .420, "t2", 4, "#0A2F1D"),
@@ -373,13 +321,13 @@ class Accueil(ModalView):
             Color(1, 1, 1, .045)
             self._cercle1 = Ellipse()
             self._cercle2 = Ellipse()
-            Color(*hexc("#008751"))
+            Color(*style.VERT_DRAPEAU)
             self._h1 = Rectangle()
             self._b1 = Rectangle()
-            Color(*hexc("#FCD116"))
+            Color(*style.OR)
             self._h2 = Rectangle()
             self._b2 = Rectangle()
-            Color(*hexc("#E8112D"))
+            Color(*style.ROUGE_DRAPEAU)
             self._h3 = Rectangle()
             self._b3 = Rectangle()
             self._c_onde1 = Color(.99, .82, .09, 0)
@@ -398,9 +346,9 @@ class Accueil(ModalView):
         for txt, taille, coul, gras, y, prop, relief, tranche in self.TEXTES:
             couches = []
             for i in range(relief, -1, -1):
-                lbl = Label(text=txt, bold=gras, font_size=sp(taille), color=hexc(tranche if i else coul),
-                            halign="center", valign="middle", size_hint=(None, None),
-                            height=dp(taille * 2.2), opacity=0)
+                lbl = Label(text=txt, bold=gras, font_size=sp(taille),
+                            color=hexc(tranche if i else coul), halign="center", valign="middle",
+                            size_hint=(None, None), height=dp(taille * 2.2), opacity=0)
                 lbl.bind(width=lambda w_, w: setattr(w_, "text_size", (w - dp(24), None)))
                 couches.append((i, lbl))
                 sc.add_widget(lbl)
@@ -435,18 +383,15 @@ class Accueil(ModalView):
         w, h = wl * e, hl * e
         self._logo.pos, self._logo.size = (cx - w / 2, cy - h / 2), (w, h)
         self._c_logo.a = a
-        # ombre portée sous le logo (rétrécit quand il « monte »)
         k = 1 - .18 * self.flot / dp(10)
         self._ombre.size = (wl * .72 * k * e, dp(16) * k)
         self._ombre.pos = (cx - self._ombre.size[0] / 2, y0 + H * .68 - hl / 2 * e - dp(30))
         self._c_ombre.a = .38 * a * k
-        # ondes dorées autour du logo
         o2 = (self.onde + .5) % 1
         for cercle, coul, o in ((self._onde1, self._c_onde1, self.onde), (self._onde2, self._c_onde2, o2)):
             r = hl * .56 * (1 + .45 * o)
             cercle.circle = (cx, y0 + H * .68, r)
             coul.a = .5 * (1 - o) * a
-        # trait doré sous « BIENVENUE »
         lt = W * .30 * max(0, min(1, self.t2))
         self._trait.pos, self._trait.size = (x0 + W / 2 - lt / 2, y0 + H * .385), (lt, dp(2.5))
         self._c_trait.a = max(0, min(1, self.t2))
@@ -454,7 +399,7 @@ class Accueil(ModalView):
         for couches, base, prop in self._labels:
             t = getattr(self, prop)
             mobile = prop != "clignote"
-            glisse = (1 - t) * H * .05 if mobile else 0   # t dépasse 1 avec out_back : petit rebond
+            glisse = (1 - t) * H * .05 if mobile else 0   # t dépasse 1 avec out_back : rebond
             balance = self.flot * .35 if prop in ("t1", "t2") else 0
             for i, lbl in couches:
                 lbl.width = W
