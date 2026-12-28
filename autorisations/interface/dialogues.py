@@ -46,7 +46,7 @@ class Dialogue(ModalView):
         carte.add_widget(etiquette(titre, 18, sombre(accent, .8)))
         if texte:
             lbl = etiquette(texte, 14, ENCRE, False)
-            lbl.bind(width=lambda i, s: setattr(i, "text_size", (s[0], None)))
+            lbl.bind(width=lambda i, s: setattr(i, "text_size", (s, None)))
             carte.add_widget(lbl)
         ligne = BoxLayout(size_hint_y=None, height=dp(54), spacing=dp(10))
         boutons = boutons or [("OK", None, accent)]
@@ -63,7 +63,7 @@ class Dialogue(ModalView):
 
     def _epouser(self, carte, hauteur):
         if hauteur:
-            self.height = min(hauteur + dp(2), self.window.height * .92 if self.window else hauteur)
+            self.height = min(hauteur + dp(2), self._window.height * .92 if self._window else hauteur)
 
 
 class Bulle:
@@ -209,7 +209,7 @@ class SaisieCode(ModalView):
         carte.add_widget(etiquette(titre, 18, sombre(accent, .8), halign="center"))
         if consigne:
             lbl = etiquette(consigne, 12, GRIS, False, "center")
-            lbl.bind(width=lambda i, s: setattr(i, "text_size", (s[0], None)))
+            lbl.bind(width=lambda i, s: setattr(i, "text_size", (s, None)))
             carte.add_widget(lbl)
         inset = Inset(accent=accent, size_hint_y=None, height=dp(56))
         ti = ImeSafeTextInput(multiline=False, password=True, input_type="number", font_size=sp(24),
