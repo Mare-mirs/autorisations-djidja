@@ -124,11 +124,11 @@ class AutorisationsApp(App):
         racine = BoxLayout(orientation="vertical", padding=dp(14), spacing=dp(10))
         racine.add_widget(Label(text="ERREUR AU DÉMARRAGE", bold=True, color=(1, .3, .3, 1),
                                 size_hint_y=None, height=dp(40), font_size=sp(18)))
-        racine.add_widget(Label(text="Envoyer une capture d'écran de ce texte.", color=(1, 1, 1, 1),
+        racine.add_widget(Label(text="Envoyer une capture d'écran de ce texte.", color=(0, 0, 0, 1),
                                 size_hint_y=None, height=dp(26)))
         vue = ScrollView()
         lbl = Label(text=texte_erreur, size_hint_y=None, font_size="11sp", halign="left",
-                    valign="top", color=(1, 1, 1, 1))
+                    valign="top", color=(0, 0, 0, 1))
         lbl.bind(width=lambda *_: setattr(lbl, "text_size", (lbl.width - 20, None)))
         lbl.bind(texture_size=lambda *_: setattr(lbl, "height", lbl.texture_size[1] + 20))
         vue.add_widget(lbl)
@@ -165,7 +165,7 @@ class AutorisationsApp(App):
         corps = BoxLayout(orientation="vertical", size_hint_y=None,
                           padding=[dp(14), dp(26), dp(14), dp(14)], spacing=dp(22))
         corps.bind(minimum_height=corps.setter("height"))
-        corps.add_widget(etiquette("1  ·  CHOISISSEZ LE DOCUMENT", 13, sombre(FOND, .5), height=dp(22)))
+        corps.add_widget(etiquette("1  ·  CHOISISSEZ LE DOCUMENT", 13, sombre(FOND, .5), hauteur=dp(22)))
         self._tiles = GridLayout(cols=2, size_hint_y=None, row_default_height=dp(108),
                                  row_force_default=True, spacing=dp(18), padding=[0, 0, 0, dp(6)])
         self._tiles.bind(minimum_height=self._tiles.setter("height"))
