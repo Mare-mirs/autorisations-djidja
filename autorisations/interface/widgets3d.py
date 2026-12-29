@@ -138,13 +138,13 @@ class Btn3D(ButtonBehavior, Raised):
         super().__init__(**kw)
         self._ligne = None
         if with_label:
-            self._ligne = BoxLayout(spacing=dp(8))
+            self._ligne = BoxLayout(spacing=0)
             self._lbl = Label(text=self.text, bold=True, color=self.text_color,
                               font_size=sp(self.font_size_sp), halign=self.halign, valign="middle")
             self._lbl.bind(size=lambda i, s: setattr(i, "text_size", (s[0], s[1])))
             self._ligne.add_widget(self._lbl)
             self._icone_w = Icone(nom=self.icone, taille=self.font_size_sp + 4,
-                                  couleur=self.text_color, size_hint_x=None, width=0)
+                                  couleur=self.text_color, size_hint_x=None, width=0, opacity=0)
             self._ligne.add_widget(self._icone_w)
             self.add_widget(self._ligne)
             for p in ("text", "text_color", "font_size_sp", "halign", "icone"):
@@ -158,10 +158,14 @@ class Btn3D(ButtonBehavior, Raised):
         self._lbl.color = self.text_color
         self._lbl.font_size = sp(self.font_size_sp)
         self._lbl.halign = self.halign
+        self._lbl.text_size = self._lbl.size
+        actif = bool(self.icone)
         self._icone_w.nom = self.icone
         self._icone_w.couleur = self.text_color
         self._icone_w.font_size = sp(self.font_size_sp + 4)
-        self._icone_w.width = dp(self.font_size_sp + 10) if self.icone else 0
+        self._icone_w.width = dp(self.font_size_sp + 10) if actif else 0
+        self._icone_w.opacity = 1 if actif else 0
+        self._ligne.spacing = dp(8) if actif else 0
 
     def _appuyer(self, _inst, etat):
         self.sunk = etat == "down"
@@ -478,12 +482,14 @@ class ChoiceField3D(BoxLayout):
         if n <= 5:
             compact = n <= 3 and max(len(o) for o in opts) <= 14
             box = BoxLayout(orientation="horizontal" if compact else "vertical", size_hint_y=None,
-                            spacing=dp(12), padding=[0, 0, 0, dp(8)])
+                            spacing=dp(12) if not compact or n < 3 else dp(8), padding=[0, 0, 0, dp(8)])
             box.height = dp(60) if compact else n * dp(60) + (n - 1) * dp(12) + dp(8)
             for o in opts:
-                chip = Chip3D(text=o, accent=accent, font_size_sp=12 if compact else 13,
+                chip = Chip3D(text=o, accent=accent,
+                              font_size_sp=(11 if n >= 3 else 12) if compact else 13,
                               halign="center" if compact else "left",
-                              padding=[dp(14), dp(6)], selected=(o == self.value))
+                              padding=[dp(4) if n >= 3 else dp(14), dp(6)] if compact else [dp(14), dp(6)],
+                              selected=(o == self.value))
                 chip.bind(on_release=lambda w, v=o: self._set(v))
                 self._chips[o] = chip
                 box.add_widget(chip)

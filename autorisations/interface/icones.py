@@ -68,11 +68,17 @@ class Icone(Label):
 
     def __init__(self, nom="information-outline", taille=24, couleur=(1, 1, 1, 1), **kw):
         enregistrer_police()
-        super().__init__(nom=nom, couleur=couleur, font_size=dp(taille), **kw)
+        kw.setdefault("halign", "center")
+        kw.setdefault("valign", "middle")
+        kw.setdefault("font_name", POLICE)
+        kw.setdefault("font_size", dp(taille))
+        super().__init__(nom=nom, couleur=couleur, **kw)
         self.bind(nom=self._maj, couleur=self._maj, font_size=self._maj)
+        self._maj()
 
     def _maj(self, *_):
-        self.text = chr(CODES.get(self.nom, 0xf02fd))    # 0xf02fd : information-outline
+        code = CODES.get(self.nom)
+        self.text = chr(code) if code else ""
         self.color = self.couleur
 
 

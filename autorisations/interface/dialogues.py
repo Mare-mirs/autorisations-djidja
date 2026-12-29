@@ -9,6 +9,7 @@ from __future__ import annotations
 import datetime as dt
 
 from kivy.clock import Clock
+from kivy.core.window import Window
 from kivy.metrics import dp, sp
 from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.gridlayout import GridLayout
@@ -46,13 +47,25 @@ class Dialogue(ModalView):
         carte.add_widget(etiquette(titre, 18, sombre(accent, .8)))
         if texte:
             lbl = etiquette(texte, 14, ENCRE, False)
-            lbl.bind(width=lambda i, s: setattr(i, "text_size", (s, None)))
+            lbl.bind(width=lambda i, w: setattr(i, "text_size", (w, None)))
             carte.add_widget(lbl)
-        ligne = BoxLayout(size_hint_y=None, height=dp(54), spacing=dp(10))
         boutons = boutons or [("OK", None, accent)]
         n = len(boutons)
+        # Deux boutons (ou un seul) tiennent sur une ligne ; au-delà (menu),
+        # il faut empiler : sinon les libellés sont écrasés dans des colonnes
+        # minuscules sur un écran de téléphone.
+        vertical = n > 2
+        if vertical:
+            ligne = BoxLayout(orientation="vertical", size_hint_y=None, spacing=dp(8))
+            ligne.height = n * dp(50) + (n - 1) * dp(8)
+        else:
+            ligne = BoxLayout(size_hint_y=None, height=dp(54), spacing=dp(10))
         for libelle, action, couleur in boutons:
-            b = Btn3D(text=libelle, font_size_sp=14, face_color=couleur, size_hint_x=1 / n)
+            if vertical:
+                b = Btn3D(text=libelle, font_size_sp=14, face_color=couleur, size_hint_y=None,
+                          height=dp(50), halign="left", padding=[dp(16), dp(4)])
+            else:
+                b = Btn3D(text=libelle, font_size_sp=14, face_color=couleur, size_hint_x=1 / n)
             b.bind(on_release=lambda w, f=action, v=self: (v.dismiss(), f(v) if f else None))
             ligne.add_widget(b)
         carte.add_widget(ligne)
@@ -63,7 +76,10 @@ class Dialogue(ModalView):
 
     def _epouser(self, carte, hauteur):
         if hauteur:
-            self.height = min(hauteur + dp(2), self._window.height * .92 if self._window else hauteur)
+            # `ModalView.window` n'existe qu'à partir de Kivy 2.3 : on passe
+            # directement par Window pour rester compatible avec Kivy 2.2.1
+            # (version utilisée dans l'APK Android).
+            self.height = min(hauteur + dp(2), Window.height * .92)
 
 
 class Bulle:
@@ -73,31 +89,35 @@ class Bulle:
 
     @classmethod
     def montrer(cls, texte, couleur=INFO):
-        if cls._vue is not None:
-            try:
-                cls._vue.dismiss()
-            except Exception:
-                pass
-        mv = ModalView(size_hint=(.94, None), auto_dismiss=False, background="",
-                       background_color=[0, 0, 0, 0], overlay_color=[0, 0, 0, 0])
-        mv.height = dp(64)
-        carte = Raised(face_color=clair(couleur, .15), radius=dp(16), depth=dp(4),
-                       padding=[dp(16), dp(10)])
-        carte.add_widget(etiquette(texte, 14, [1, 1, 1, 1]))
-        mv.add_widget(carte)
-        mv.pos_hint = {"center_x": .5, "y": dp(16)}
-        cls._vue = mv
-        mv.open()
-        Clock.schedule_once(lambda _dt: cls._fermer(mv), 3.0)
+        cls._fermer()
+        # Un ModalView est toujours recentré par Kivy : pour placer le message
+        # en bas de l'écran, on ajoute un calque transparent non modal par-dessus
+        # la fenêtre (les touchers le traversent : il ne consomme aucun clic).
+        from kivy.uix.anchorlayout import AnchorLayout
+        vue = AnchorLayout(anchor_x="center", anchor_y="bottom", size_hint=(1, 1),
+                           padding=[0, 0, 0, dp(16)])
+        carte = Raised(size_hint=(.94, None), height=dp(58), face_color=clair(couleur, .15),
+                       radius=dp(16), depth=dp(4), padding=[dp(16), dp(10)])
+        lbl = Label(text=texte, bold=True, color=[1, 1, 1, 1], font_size=sp(14),
+                    halign="center", valign="middle")
+        lbl.bind(size=lambda i, s: setattr(i, "text_size", s))
+        carte.add_widget(lbl)
+        vue.add_widget(carte)
+        Window.add_widget(vue)
+        cls._vue = vue
+        Clock.schedule_once(lambda _dt: cls._fermer(vue), 3.0)
 
     @classmethod
-    def _fermer(cls, mv):
-        if cls._vue is mv:
+    def _fermer(cls, vue=None):
+        cible = cls._vue if vue is None else vue
+        if cible is None:
+            return
+        if cls._vue is cible:
             cls._vue = None
-            try:
-                mv.dismiss()
-            except Exception:
-                pass
+        try:
+            Window.remove_widget(cible)
+        except Exception:
+            pass
 
 
 # --------------------------------------------------------------------------
@@ -129,8 +149,12 @@ class Calendrier(ModalView):
             jours.add_widget(etiquette(j, 12, GRIS, False, "center"))
         carte.add_widget(jours)
 
-        self.grille = GridLayout(cols=7, size_hint_y=None, spacing=dp(4), padding=[0, 0, 0, dp(4)])
+        self._espace = dp(3)
+        self.grille = GridLayout(cols=7, size_hint_y=None, spacing=self._espace, padding=[0, 0, 0, dp(4)])
         self.grille.bind(minimum_height=self.grille.setter("height"))
+        # Les cases s'adaptent à la largeur réelle du téléphone : sans cela,
+        # les 7 colonnes (7 × 42 dp) débordent sur un écran de 360 dp.
+        self.grille.bind(width=self._ajuster_jours)
         sv = ScrollView(do_scroll_x=False, bar_width=0)
         sv.add_widget(self.grille)
         carte.add_widget(sv)
@@ -161,7 +185,7 @@ class Calendrier(ModalView):
         nb_jours = (dt.date(self.mois_affiche.year + (self.mois_affiche.month == 12),
                             self.mois_affiche.month % 12 + 1, 1) - premier).days
         for i in range(decalage):
-            self.grille.add_widget(Label(size_hint_y=None, height=dp(42)))
+            self.grille.add_widget(Label(size_hint=(None, None), size=(dp(40), dp(40))))
         aujourd_hui = dt.date.today()
         for jour in range(1, nb_jours + 1):
             d = dt.date(self.mois_affiche.year, self.mois_affiche.month, jour)
@@ -169,7 +193,7 @@ class Calendrier(ModalView):
             coul = sombre(self.accent, .85)
             texte_coul = clair(coul, .55 if week_end else .78)
             chip = Chip3D(text=str(jour), accent=coul, font_size_sp=15,
-                          size_hint=(None, None), size=(dp(42), dp(42)), radius=dp(21),
+                          size_hint=(None, None), size=(dp(40), dp(40)), radius=dp(20),
                           depth=dp(3), padding=[0, 0])
             chip.text_color = [1, 1, 1, 1]
             chip.face_color = coul if d == aujourd_hui else texte_coul
@@ -177,6 +201,14 @@ class Calendrier(ModalView):
             chip.unbind(selected=chip._appliquer)
             chip.bind(on_release=lambda w, dd=d: self._choisir(dd))
             self.grille.add_widget(chip)
+        self._ajuster_jours()
+
+    def _ajuster_jours(self, *_):
+        cote = max(dp(26), (self.grille.width - 6 * self._espace) / 7)
+        for enfant in self.grille.children:
+            enfant.size = (cote, cote)
+            if isinstance(enfant, Chip3D):
+                enfant.radius = cote / 2
 
     def _choisir(self, d):
         self.dismiss()
@@ -209,7 +241,7 @@ class SaisieCode(ModalView):
         carte.add_widget(etiquette(titre, 18, sombre(accent, .8), halign="center"))
         if consigne:
             lbl = etiquette(consigne, 12, GRIS, False, "center")
-            lbl.bind(width=lambda i, s: setattr(i, "text_size", (s, None)))
+            lbl.bind(width=lambda i, w: setattr(i, "text_size", (w, None)))
             carte.add_widget(lbl)
         inset = Inset(accent=accent, size_hint_y=None, height=dp(56))
         ti = ImeSafeTextInput(multiline=False, password=True, input_type="number", font_size=sp(24),

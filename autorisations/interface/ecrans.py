@@ -108,8 +108,9 @@ def ouvrir_repertoire(accent, categorie_initiale="nom", on_choisir=None, on_chan
     ligne.bind(minimum_width=ligne.setter("width"))
     chips = {}
     for cle, lib in CATÉGORIES:
-        c = Chip3D(text=lib, accent=accent, size_hint=(None, 1), width=dp(30) + len(lib) * dp(10),
-                   font_size_sp=13, depth=dp(4), radius=dp(12), selected=(cle == etat["cat"]))
+        c = Chip3D(text=lib, accent=accent, size_hint=(None, 1), width=dp(26) + len(lib) * dp(8.2),
+                   font_size_sp=13, depth=dp(4), radius=dp(12), selected=(cle == etat["cat"]),
+                   padding=[dp(6), dp(6)])
         c.bind(on_release=lambda w, k=cle: (etat.__setitem__("cat", k), rafraichir()))
         chips[cle] = c
         ligne.add_widget(c)

@@ -101,6 +101,7 @@ class AutorisationsApp(App):
         noms_benin.init(dossier / "noms_appris.json")
 
         root = self._construire_ecran_principal()
+        self.bind(accent=self._maj_accent)
 
         brouillon = None
         try:
@@ -114,11 +115,18 @@ class AutorisationsApp(App):
         else:
             self._select_type("retrait", valeurs={})
 
+        # L'accueil est ouvert apres le premier tour de boucle : pendant
+        # `build()`, la fenetre principale n'est pas encore attachee et
+        # l'accueil se retrouverait dessine DERRIERE elle (invisible).
+        Clock.schedule_once(self._ouvrir_accueil, 0)
+        return root
+
+    def _ouvrir_accueil(self, *_):
         try:
             ecrans.ouvrir_accueil(self.logo, on_fin=self._apres_accueil)
         except Exception:
+            traceback.print_exc()
             Clock.schedule_once(self._verrou_demarrage, .6)
-        return root
 
     def _ecran_erreur(self, texte_erreur):
         """Écran de repli si l'interface ne démarre pas (texte à copier et envoyer)."""
@@ -206,29 +214,43 @@ class AutorisationsApp(App):
             rect.size = (w / 3 + 1, h)
 
     def _barre_titre(self):
-        tete = Raised(size_hint_y=None, height=dp(112), padding=[dp(20), dp(10), dp(14), dp(10)],
-                      spacing=dp(10), face_color=self.accent, radius=0, depth=dp(6))
-        tete.add_widget(Image(source=self.logo, size_hint=(None, None), size=(dp(66), dp(80)),
+        tete = Raised(size_hint_y=None, height=dp(104), padding=[dp(14), dp(8), dp(12), dp(8)],
+                      spacing=dp(8), face_color=self.accent, radius=0, depth=dp(6))
+        tete.add_widget(Image(source=self.logo, size_hint=(None, None), size=(dp(54), dp(72)),
                               pos_hint={"center_y": .5}, allow_stretch=True, keep_ratio=True))
-        titres = BoxLayout(orientation="vertical")
-        for texte, taille, coul in (("MAIRIE DE DJIDJA  ·  SERVICE ADMINISTRATIF", 11, [1, 1, 1, .85]),
-                                    ("Autorisations", 26, [1, 1, 1, 1]),
-                                    ("", 14, self._hex("#FCD116"))):
-            label = Label(text=texte, font_size=sp(taille), bold=True, color=coul, halign="left", valign="middle")
+        titres = BoxLayout(orientation="vertical", size_hint=(1, None), height=dp(80),
+                           pos_hint={"center_y": .5}, spacing=0)
+        lignes = (
+            ("MAIRIE DE DJIDJA", 10, [1, 1, 1, .9], dp(15)),
+            ("SERVICE ADMINISTRATIF", 8.5, [1, 1, 1, .72], dp(12)),
+            ("Autorisations", 22, [1, 1, 1, 1], dp(33)),
+            (self.type_label, 12, self._hex("#FCD116"), dp(20)),
+        )
+        for i, (texte, taille, coul, hauteur) in enumerate(lignes):
+            label = Label(text=texte, font_size=sp(taille), bold=True, color=coul,
+                          halign="left", valign="middle", size_hint_y=None, height=hauteur)
             label.bind(size=lambda i, s: setattr(i, "text_size", (s[0], None)))
             titres.add_widget(label)
-        self._lbl_type = titres.children[0]
+            if i == 3:
+                self._lbl_type = label
         tete.add_widget(titres)
-        menu = Btn3D(text="MENU", size_hint=(None, None), size=(dp(84), dp(48)), pos_hint={"center_y": .5},
-                     font_size_sp=13, radius=dp(14), face_color=[1, 1, 1, .22])
+        menu = Btn3D(text="MENU", size_hint=(None, None), size=(dp(68), dp(44)),
+                     pos_hint={"center_y": .5}, font_size_sp=11.5, radius=dp(12),
+                     padding=[dp(4), dp(4)], face_color=[1, 1, 1, .22])
         menu.bind(on_release=lambda *_: self.ouvrir_menu())
         tete.add_widget(menu)
         self._tete = tete
         return tete
 
+    def _maj_accent(self, *_):
+        if getattr(self, "_tete", None) is not None:
+            self._tete.face_color = self.accent
+        if getattr(self, "_btn_generer", None) is not None:
+            self._btn_generer.face_color = self.accent
+
     def _barre_actions(self):
-        pied = BoxLayout(size_hint_y=None, height=dp(88), padding=[dp(14), dp(12), dp(14), dp(20)],
-                         spacing=dp(12))
+        pied = BoxLayout(size_hint_y=None, height=dp(82), padding=[dp(10), dp(10), dp(10), dp(16)],
+                         spacing=dp(8))
         with pied.canvas.before:
             from kivy.graphics import Color, Rectangle
             Color(1, 1, 1, 1)
@@ -236,12 +258,14 @@ class AutorisationsApp(App):
             Color(0, 0, 0, .10)
             self._pied_ligne = Rectangle(pos=(0, 0), size=(0, dp(1)))
         pied.bind(pos=self._dessiner_pied, size=self._dessiner_pied)
-        nouveau = Btn3D(text="NOUVEAU", size_hint_x=.26, font_size_sp=13, face_color=sombre(FOND, .5),
-                        text_color=ENCRE)
+        nouveau = Btn3D(text="NOUVEAU", size_hint_x=.27, font_size_sp=11.5, padding=[dp(4), dp(6)],
+                        face_color=sombre(FOND, .5), text_color=ENCRE)
         nouveau.bind(on_release=lambda *_: self.nouveau())
-        self._btn_generer = Btn3D(text="GÉNÉRER", size_hint_x=.48, font_size_sp=14, face_color=self.accent)
+        self._btn_generer = Btn3D(text="GÉNÉRER", size_hint_x=.46, font_size_sp=13.5,
+                                  padding=[dp(4), dp(6)], face_color=self.accent)
         self._btn_generer.bind(on_release=lambda *_: self.generer())
-        documents = Btn3D(text="DOCUMENTS", size_hint_x=.26, font_size_sp=12, face_color=INFO)
+        documents = Btn3D(text="DOCUMENTS", size_hint_x=.27, font_size_sp=10.5, padding=[dp(4), dp(6)],
+                          face_color=INFO)
         documents.bind(on_release=lambda *_: self.ouvrir_historique())
         for b in (nouveau, self._btn_generer, documents):
             pied.add_widget(b)
@@ -284,10 +308,14 @@ class AutorisationsApp(App):
             valeurs = {k: v for k, v in self._collect().items() if v and not k.startswith("numero")}
         self._type_key = cle
         self.type_label = LIBELLE[cle]
+        if getattr(self, "_lbl_type", None) is not None:
+            self._lbl_type.text = LIBELLE[cle]
         self.accent = self._hex(HEX[cle])
         for k, t in self._tuiles.items():
             t.selected = (k == cle)
         self._construire_formulaire(valeurs, inclure)
+        if getattr(self, "_scroll", None) is not None:
+            self._scroll.scroll_y = 1
         self._changed()
 
     # ---------------- formulaire ----------------
@@ -558,7 +586,7 @@ class AutorisationsApp(App):
                                     self._echec_ouverture)
             return
         dialogues.FenetreFichiers([".docx", ".json"], self._ouvrir_chemin, debut=sorties,
-                                  titre="Choisir un document ou son enregistrement")
+                                  titre="Choisir un document ou son enregistrement").open()
 
     def _document_android(self, destination):
         """Fichier copié depuis le sélecteur Android : on en déduit l'extension
@@ -624,7 +652,7 @@ class AutorisationsApp(App):
         debut = config.dossier_sauvegardes()
         dialogues.FenetreFichiers([".zip"], self._restaurer_fichier,
                                   debut=debut if debut.is_dir() else self._cache,
-                                  titre="Choisir une sauvegarde (.zip)")
+                                  titre="Choisir une sauvegarde (.zip)").open()
 
     def _restaurer_fichier(self, chemin):
         try:
