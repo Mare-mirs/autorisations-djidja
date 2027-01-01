@@ -16,6 +16,8 @@ il faut l'en extraire (par exemple avec une version de développement et `adb`),
 ou ajouter un bouton « Partager la clé » (non inclus).
 
 ## Limites
+- Le QR code est créé à la génération, donc **avant la signature** : « Signature reconnue »
+  veut dire « produit par l'application », pas « signé par le Maire ou le SE ».
 - Les documents déjà délivrés n'ont pas de QR code.
 - La page ne sait pas si une autorisation a été annulée.
 - Un vrai QR code peut être recopié : toujours comparer avec le papier.

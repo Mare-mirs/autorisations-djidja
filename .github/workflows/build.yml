@@ -19,7 +19,7 @@ jobs:
       - name: Installer les dépendances
         run: |
           python -m pip install --upgrade pip
-          pip install ruff pytest python-docx
+          pip install ruff pytest python-docx segno cryptography
       - name: Lint (ruff)
         run: ruff check .
       - name: Tests (couche métier)

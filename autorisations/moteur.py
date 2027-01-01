@@ -445,7 +445,7 @@ class Resultat:
 def _ajouter_qr(doc, partie: Partie) -> None:
     """Ajoute le QR code ; en cas de panne, le document est produit sans lui."""
     try:
-        from autorisations import qr   # import tardif : évite une boucle d'imports
+        from autorisations import qr  # import tardif : évite une boucle d'imports
         png = qr.image(partie)
         paragraphe = doc.add_paragraph()
         paragraphe.paragraph_format.space_after = 0

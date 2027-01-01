@@ -76,5 +76,8 @@ Si les données ou la signature du QR code ont été modifiées, la page le refu
 
 ### Avant utilisation
 
+Le QR code est créé avant la signature : il prouve que le document vient de
+l'application, pas qu'il a été signé.
+
 La page `verification.html` doit encore être mise en ligne et configurée : voir
 [LISEZMOI_QR.md](LISEZMOI_QR.md). L'annulation d'une autorisation n'est pas gérée.

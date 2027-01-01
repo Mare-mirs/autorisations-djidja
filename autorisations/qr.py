@@ -59,7 +59,7 @@ def _b64(octets: bytes) -> str:
 
 
 def fichier_cle() -> Path:
-    return config.dossier_sorties().parent / "cle_qr_privee.txt"
+    return config.dossier_sorties().parent / "cle_qr_privee.secret"
 
 
 def cle_privee() -> int:
