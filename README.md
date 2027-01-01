@@ -4,15 +4,15 @@ Version Android (Kivy/KivyMD) du générateur d'autorisations.
 
 ## Structure (propre / modulaire)
 
-- `main.py` : UI (écran, menus, champs, actions). **Ne contient pas la logique Word.**
-- `ui.kv` : layout KivyMD (séparé du Python).
-- `modeles.py` : **textes officiels, champs, signataires, références** (à modifier en priorité).
-- `moteur.py` : validation + génération du document Word + création du `.json`.
-- `stockage.py` : lecture/écriture des métadonnées `.json` (pour recharger/corriger).
-- `partage.py` : partage du fichier sur Android (intent / fallback copie).
-- `config.py` : chemins/plateforme (Android/desktop), ressource `entete.docx`, dossier sorties.
+- `main.py` : point de départ de l'application.
+- `autorisations/interface/` : écrans, dialogues et style (**pas de logique Word**).
+- `autorisations/modeles.py` : **textes officiels, champs, signataires, références** (à modifier en priorité).
+- `autorisations/moteur.py` : validation + génération du document Word + création du `.json`.
+- `autorisations/stockage.py` : lecture/écriture des métadonnées `.json` (pour recharger/corriger).
+- `autorisations/partage.py` : partage du fichier sur Android (intent / fallback copie).
+- `autorisations/config.py` : chemins/plateforme, ressource `entete.docx`, dossier de sortie.
 - `ressources/entete.docx` : modèle Word officiel (en-tête).
-- `buildozer.spec` : configuration build APK.
+- `buildozer.spec` : configuration de construction de l'APK.
 
 ## Fonctionnalités
 - 3 autorisations + mode "Les trois ensemble"
@@ -32,7 +32,7 @@ Version Android (Kivy/KivyMD) du générateur d'autorisations.
 
 ## Compatibilité Android (cible)
 - `minapi = 21` (Android 5.0+ visé)
-- `target api = 34` (Android récents)
+- `target api = 33` (Android récents)
 - `android.ndk_api = 21`
 - Archs : `arm64-v8a` + `armeabi-v7a`
 
@@ -66,7 +66,7 @@ Le QR code est placé sous les ampliations.
 Le scan ouvre la page de vérification. Il faut comparer les informations affichées
 avec le papier, car un vrai QR code peut être recopié sur un autre document.
 
-<img src="docs/images/verification-valide.png" alt="Page de vérification affichant une signature reconnue" width="300">
+<img src="docs/images/verification-valide.png" alt="Page de vérification affichant un document reconnu" width="300">
 
 ### 3. QR code non reconnu
 

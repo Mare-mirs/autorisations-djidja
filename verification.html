@@ -30,7 +30,7 @@ async function verifier() {
     }
     if (!valide) throw new Error("signature");
     const d = JSON.parse(new TextDecoder().decode(octets(charge)));
-    etat.className = "ok"; etat.textContent = "✔ Signature reconnue";
+    etat.className = "ok"; etat.textContent = "✔ Document produit par l’application";
     for (const [c, libelle] of [["t","Document"],["n","N° d'ordre"],["b","Bénéficiaire"],["d","Défunt"],["e","Date de l'événement"],["s","Signé le"]]) {
       if (c !== "n" && !d[c]) continue;
       const dt = document.createElement("dt"), dd = document.createElement("dd");
