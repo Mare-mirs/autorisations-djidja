@@ -4,15 +4,15 @@ Version Android (Kivy/KivyMD) du générateur d'autorisations.
 
 ## Structure (propre / modulaire)
 
-- `main.py` : UI (écran, menus, champs, actions). **Ne contient pas la logique Word.**
-- `ui.kv` : layout KivyMD (séparé du Python).
-- `modeles.py` : **textes officiels, champs, signataires, références** (à modifier en priorité).
-- `moteur.py` : validation + génération du document Word + création du `.json`.
-- `stockage.py` : lecture/écriture des métadonnées `.json` (pour recharger/corriger).
-- `partage.py` : partage du fichier sur Android (intent / fallback copie).
-- `config.py` : chemins/plateforme (Android/desktop), ressource `entete.docx`, dossier sorties.
+- `main.py` : point de départ de l'application.
+- `autorisations/interface/` : écrans, dialogues et style (**pas de logique Word**).
+- `autorisations/modeles.py` : **textes officiels, champs, signataires, références** (à modifier en priorité).
+- `autorisations/moteur.py` : validation + génération du document Word + création du `.json`.
+- `autorisations/stockage.py` : lecture/écriture des métadonnées `.json` (pour recharger/corriger).
+- `autorisations/partage.py` : partage du fichier sur Android (intent / fallback copie).
+- `autorisations/config.py` : chemins/plateforme, ressource `entete.docx`, dossier de sortie.
 - `ressources/entete.docx` : modèle Word officiel (en-tête).
-- `buildozer.spec` : configuration build APK.
+- `buildozer.spec` : configuration de construction de l'APK.
 
 ## Fonctionnalités
 - 3 autorisations + mode "Les trois ensemble"
@@ -32,7 +32,7 @@ Version Android (Kivy/KivyMD) du générateur d'autorisations.
 
 ## Compatibilité Android (cible)
 - `minapi = 21` (Android 5.0+ visé)
-- `target api = 34` (Android récents)
+- `target api = 33` (Android récents)
 - `android.ndk_api = 21`
 - Archs : `arm64-v8a` + `armeabi-v7a`
 
@@ -47,3 +47,37 @@ APK dans `bin/`.
 ## Limites
 - PDF non généré sur Android (Word généré).
 - Le partage dépend du build Android (FileProvider). En fallback, copie dans `Download/AutorisationsMairieDjidja`.
+
+## QR code de vérification (en essai, pas encore dans cette version)
+
+Dans la branche `qr-code`, chaque autorisation générée porte un QR code. Le Maire ou le Secrétaire Exécutif
+(ou son délégué) signe comme d'habitude : le QR code ne remplace pas la signature.
+
+Les images ci-dessous viennent d'un essai avec des données **fictives**.
+
+### 1. Le document
+
+Le QR code est placé sous les ampliations.
+
+<img src="docs/images/autorisation-qr.png" alt="Spécimen d'autorisation de retrait de corps avec QR code" width="420">
+
+### 2. QR code reconnu
+
+Le scan ouvre la page de vérification. Il faut comparer les informations affichées
+avec le papier, car un vrai QR code peut être recopié sur un autre document.
+
+<img src="docs/images/verification-valide.png" alt="Page de vérification affichant un document reconnu" width="300">
+
+### 3. QR code non reconnu
+
+Si les données ou la signature du QR code ont été modifiées, la page le refuse.
+
+<img src="docs/images/verification-refusee.png" alt="Page de vérification refusant un QR code" width="300">
+
+### Avant utilisation
+
+Le QR code est créé avant la signature : il prouve que le document vient de
+l'application, pas qu'il a été signé.
+
+La page `verification.html` doit encore être mise en ligne et configurée : voir
+[LISEZMOI_QR.md](https://github.com/Mare-mirs/autorisations-djidja/blob/qr-code/LISEZMOI_QR.md). L'annulation d'une autorisation n'est pas gérée.
