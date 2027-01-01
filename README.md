@@ -47,3 +47,34 @@ APK dans `bin/`.
 ## Limites
 - PDF non généré sur Android (Word généré).
 - Le partage dépend du build Android (FileProvider). En fallback, copie dans `Download/AutorisationsMairieDjidja`.
+
+## QR code de vérification (branche `qr-code`, en essai)
+
+Chaque autorisation générée porte un QR code. Le Maire ou le Secrétaire Exécutif
+(ou son délégué) signe comme d'habitude : le QR code ne remplace pas la signature.
+
+Les images ci-dessous viennent d'un essai avec des données **fictives**.
+
+### 1. Le document
+
+Le QR code est placé sous les ampliations.
+
+<img src="docs/images/autorisation-qr.png" alt="Spécimen d'autorisation de retrait de corps avec QR code" width="420">
+
+### 2. QR code reconnu
+
+Le scan ouvre la page de vérification. Il faut comparer les informations affichées
+avec le papier, car un vrai QR code peut être recopié sur un autre document.
+
+<img src="docs/images/verification-valide.png" alt="Page de vérification affichant une signature reconnue" width="300">
+
+### 3. QR code non reconnu
+
+Si les données ou la signature du QR code ont été modifiées, la page le refuse.
+
+<img src="docs/images/verification-refusee.png" alt="Page de vérification refusant un QR code" width="300">
+
+### Avant utilisation
+
+La page `verification.html` doit encore être mise en ligne et configurée : voir
+[LISEZMOI_QR.md](LISEZMOI_QR.md). L'annulation d'une autorisation n'est pas gérée.
