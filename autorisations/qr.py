@@ -19,8 +19,8 @@ import segno
 from autorisations import config
 from autorisations.modeles import CLE_DATE
 
-# À remplacer par l'adresse réelle de verification.html une fois publiée.
-URL_VERIFICATION = "https://exemple.invalid/verification.html"
+# Page de vérification (GitHub Pages, dépôt public verification-djidja).
+URL_VERIFICATION = "https://mare-mirs.github.io/verification-djidja/"
 
 # Courbe NIST P-256
 _P = 0xFFFFFFFF00000001000000000000000000000000FFFFFFFFFFFFFFFFFFFFFFFF
