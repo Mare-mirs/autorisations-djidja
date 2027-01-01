@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vérification d'une autorisation</title>
+<style>
+body{font-family:sans-serif;max-width:32rem;margin:1rem auto;padding:0 1rem}
+#etat{padding:1rem;border-radius:.5rem;color:#fff;font-weight:bold;background:#555}
+#etat.ok{background:#0f6b3a}#etat.non{background:#a32020}
+dt{color:#555;margin-top:.7rem}dd{margin:0;font-size:1.2rem}
+</style></head><body>
+<h1>Mairie de Djidja</h1>
+<p id="etat">Vérification…</p>
+<dl id="infos"></dl>
+<p id="conseil"></p>
+<script>
+// Coller ici, entre guillemets, la clé de cle_publique_qr.txt (une par appareil).
+const CLES = [/*CLES*/];
+const octets = t => Uint8Array.from(atob(t.replace(/-/g,"+").replace(/_/g,"/")), c => c.charCodeAt(0));
+
+async function verifier() {
+  const etat = document.getElementById("etat"), infos = document.getElementById("infos");
+  const conseil = document.getElementById("conseil");
+  infos.textContent = ""; conseil.textContent = "";
+  try {
+    const [charge, signature] = location.hash.slice(1).split(".");
+    let valide = false;
+    for (const cle of CLES) {
+      const k = await crypto.subtle.importKey("raw", octets(cle), {name:"ECDSA",namedCurve:"P-256"}, false, ["verify"]);
+      if (await crypto.subtle.verify({name:"ECDSA",hash:"SHA-256"}, k, octets(signature), new TextEncoder().encode(charge))) { valide = true; break; }
+    }
+    if (!valide) throw new Error("signature");
+    const d = JSON.parse(new TextDecoder().decode(octets(charge)));
+    etat.className = "ok"; etat.textContent = "✔ Signature reconnue";
+    for (const [c, libelle] of [["t","Document"],["n","N° d'ordre"],["b","Bénéficiaire"],["d","Défunt"],["e","Date de l'événement"],["s","Signé le"]]) {
+      if (c !== "n" && !d[c]) continue;
+      const dt = document.createElement("dt"), dd = document.createElement("dd");
+      dt.textContent = libelle; dd.textContent = d[c] || "(écrit à la main sur le papier)";
+      infos.append(dt, dd);
+    }
+    conseil.textContent = "Comparez ces informations avec le papier. Cette page ne dit pas si la mairie a annulé l'autorisation.";
+  } catch (e) {
+    etat.className = "non"; etat.textContent = "✘ QR code non reconnu : vérifiez auprès de la mairie.";
+  }
+}
+addEventListener("hashchange", verifier);
+verifier();
+</script></body></html>
