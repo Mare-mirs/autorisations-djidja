@@ -71,6 +71,12 @@ footer a{color:#fff}
 @keyframes glisse{from{opacity:0;transform:translateX(-36px)}}
 @keyframes flotte{50%{transform:translateY(-6px)}}
 @media (prefers-reduced-motion:reduce){header h1,header p,#etat,dt,dd,#conseil{animation:none}}
+/* Cartes semi-transparentes : la carte de fond reste visible */
+.carte{background:rgba(255,255,255,.55);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+#etat{background:rgba(243,245,244,.65)}#etat.ok{background:rgba(231,246,237,.7)}#etat.non{background:rgba(253,236,235,.75)}
+#conseil{background:rgba(255,248,225,.75)}
+dt,dd{background:color-mix(in srgb,var(--c) 70%,transparent)}
+dd{box-shadow:0 5px 0 var(--b)}
 </style></head><body>
 <iframe id="carte-fond" title="Carte de la commune de Djidja" tabindex="-1" aria-hidden="true"
  src="https://www.openstreetmap.org/export/embed.html?bbox=1.55%2C7.05%2C2.31%2C7.75&amp;layer=mapnik&amp;marker=7.333%2C1.933"></iframe>
