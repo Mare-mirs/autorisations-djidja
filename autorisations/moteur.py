@@ -22,6 +22,7 @@ from xml.sax.saxutils import escape
 from docx import Document
 from docx.oxml import parse_xml
 from docx.oxml.ns import nsdecls, qn
+from docx.shared import Cm
 
 from autorisations import __version__, config
 from autorisations.dates import date_longue, lire_date
@@ -441,6 +442,31 @@ class Resultat:
     meta: Path
 
 
+def _ajouter_qr(doc, partie: Partie) -> None:
+    """Ajoute le QR code ; en cas de panne, le document est produit sans lui."""
+    try:
+        from autorisations import qr  # import tardif : évite une boucle d'imports
+        png = qr.image(partie)
+        paragraphe = doc.add_paragraph()
+        paragraphe.paragraph_format.space_after = 0
+        paragraphe.add_run().add_picture(png, width=Cm(3))
+    except Exception:
+        journal().exception("QR code non ajouté")
+
+
+def _ajouter_filigrane(doc, elements) -> None:
+    """Ancre le filigrane au titre de la page ; une panne ne bloque pas le document."""
+    try:
+        from docx.text.paragraph import Paragraph
+
+        from autorisations import filigrane
+        paragraphes = [e for e in elements if e.tag == qn("w:p")]
+        titres = [e for e in paragraphes if "AUTORISATION" in Paragraph(e, doc._body).text]
+        filigrane.ajouter(Paragraph((titres or paragraphes)[0], doc._body))
+    except Exception:
+        journal().exception("Filigrane non ajouté")
+
+
 def generer(pret: DocumentPret, dossier: Path | None = None) -> Resultat:
     """Écrit le document Word de `pret` et son enregistrement.
 
@@ -455,8 +481,11 @@ def generer(pret: DocumentPret, dossier: Path | None = None) -> Resultat:
     for rang, partie in enumerate(pret.parties):
         if rang:
             _nouvelle_page(fin, en_tete)
-        for el in _elements(partie):
+        elements = list(_elements(partie))
+        for el in elements:
             fin.addprevious(el)
+        _ajouter_filigrane(doc, elements)
+        _ajouter_qr(doc, partie)
 
     seul = len(pret.parties) == 1
     doc.core_properties.title = pret.parties[0].titre if seul else "Autorisations"
@@ -466,6 +495,11 @@ def generer(pret: DocumentPret, dossier: Path | None = None) -> Resultat:
     dossier.mkdir(parents=True, exist_ok=True)
     chemin = _chemin_libre(dossier / pret.nom_fichier)
     doc.save(str(chemin))
+    try:
+        from autorisations import qr
+        qr.publier_cle(dossier)
+    except Exception:
+        journal().exception("Clé publique du QR non écrite")
     meta = sauvegarder_meta(chemin, {
         "version": 1,
         "application": __version__,

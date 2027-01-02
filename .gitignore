@@ -10,6 +10,8 @@ bin/
 .cache/
 
 # Outputs / donnees generees
+*.secret
+cle_publique_qr.txt
 sorties/
 *.log
 

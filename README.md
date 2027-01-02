@@ -48,16 +48,17 @@ APK dans `bin/`.
 - PDF non généré sur Android (Word généré).
 - Le partage dépend du build Android (FileProvider). En fallback, copie dans `Download/AutorisationsMairieDjidja`.
 
-## QR code de vérification (en essai, pas encore dans cette version)
+## QR code et filigrane (version 0.4.0, en essai)
 
-Dans la branche `qr-code`, chaque autorisation générée porte un QR code. Le Maire ou le Secrétaire Exécutif
+Chaque autorisation générée porte un QR code. Le Maire ou le Secrétaire Exécutif
 (ou son délégué) signe comme d'habitude : le QR code ne remplace pas la signature.
 
 Les images ci-dessous viennent d'un essai avec des données **fictives**.
 
 ### 1. Le document
 
-Le QR code est placé sous les ampliations.
+Le QR code est placé sous les ampliations, et le logo de la commune apparaît en filigrane.
+Dans l’application, **Menu → Partager la clé QR** donne la clé à coller dans la page de vérification.
 
 <img src="docs/images/autorisation-qr.png" alt="Spécimen d'autorisation de retrait de corps avec QR code" width="420">
 
@@ -80,4 +81,4 @@ Le QR code est créé avant la signature : il prouve que le document vient de
 l'application, pas qu'il a été signé.
 
 La page `verification.html` doit encore être mise en ligne et configurée : voir
-[LISEZMOI_QR.md](https://github.com/Mare-mirs/autorisations-djidja/blob/qr-code/LISEZMOI_QR.md). L'annulation d'une autorisation n'est pas gérée.
+[LISEZMOI_QR.md](LISEZMOI_QR.md). L'annulation d'une autorisation n'est pas gérée.
