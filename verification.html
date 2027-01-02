@@ -95,9 +95,23 @@ dd{box-shadow:0 5px 0 var(--b)}
 <footer>Commune de Djidja · République du Bénin<br><small>Carte © <a href="https://www.openstreetmap.org/copyright">les contributeurs d’OpenStreetMap</a></small></footer>
 </main>
 <script>
-// Coller ici, entre guillemets, la clé de cle_publique_qr.txt (une par appareil).
+// Coller ici, entre guillemets, la clé principale (cle_principale_qr.txt). Une seule fois.
 const CLES = [/*CLES*/];
+// Codes des appareils perdus ou volés, par exemple "A1B2-C3D4".
+const BLOQUES = [/*BLOQUES*/];
 const octets = t => Uint8Array.from(atob(t.replace(/-/g,"+").replace(/_/g,"/")), c => c.charCodeAt(0));
+const texte = t => new TextEncoder().encode(t);
+
+async function signee(cle, signature, message) {
+  const k = await crypto.subtle.importKey("raw", octets(cle), {name:"ECDSA",namedCurve:"P-256"}, false, ["verify"]);
+  return crypto.subtle.verify({name:"ECDSA",hash:"SHA-256"}, k, octets(signature), texte(message));
+}
+
+async function codeAppareil(cle) {
+  const h = new Uint8Array(await crypto.subtle.digest("SHA-256", texte(cle))).slice(0, 4);
+  const x = [...h].map(o => o.toString(16).padStart(2, "0")).join("").toUpperCase();
+  return x.slice(0, 4) + "-" + x.slice(4);
+}
 
 async function verifier() {
   const etat = document.getElementById("etat"), infos = document.getElementById("infos");
@@ -107,14 +121,19 @@ async function verifier() {
     etat.className = ""; etat.textContent = "Scannez le QR code d’une autorisation";
     return;
   }
+  let refus = "QR code non reconnu : vérifiez auprès de la mairie.";
   try {
-    const [charge, signature] = location.hash.slice(1).split(".");
+    const [charge, signature, appareil, certificat] = location.hash.slice(1).split(".");
+    if (!await signee(appareil, signature, charge)) throw new Error("signature");
+    const code = await codeAppareil(appareil);
     let valide = false;
-    for (const cle of CLES) {
-      const k = await crypto.subtle.importKey("raw", octets(cle), {name:"ECDSA",namedCurve:"P-256"}, false, ["verify"]);
-      if (await crypto.subtle.verify({name:"ECDSA",hash:"SHA-256"}, k, octets(signature), new TextEncoder().encode(charge))) { valide = true; break; }
+    if (certificat) {
+      for (const cle of CLES) {
+        if (await signee(cle, certificat, "appareil:" + appareil)) { valide = true; break; }
+      }
     }
-    if (!valide) throw new Error("signature");
+    if (!valide) { refus = "Appareil non validé (" + code + ") : vérifiez auprès de la mairie."; throw new Error("appareil"); }
+    if (BLOQUES.includes(code)) { refus = "Appareil bloqué (" + code + ") : vérifiez auprès de la mairie."; throw new Error("bloqué"); }
     const d = JSON.parse(new TextDecoder().decode(octets(charge)));
     etat.className = "ok"; etat.textContent = "Document produit par l’application";
     for (const [c, libelle] of [["t","Document"],["n","N° d'ordre"],["b","Bénéficiaire"],["d","Défunt"],["e","Date de l'événement"],["s","Daté du"]]) {
@@ -125,7 +144,7 @@ async function verifier() {
     }
     conseil.textContent = "Comparez ces informations avec le papier. Cette page ne dit pas si la mairie a annulé l'autorisation.";
   } catch (e) {
-    etat.className = "non"; etat.textContent = "QR code non reconnu : vérifiez auprès de la mairie.";
+    etat.className = "non"; etat.textContent = refus;
   }
 }
 addEventListener("hashchange", verifier);

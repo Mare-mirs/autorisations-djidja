@@ -2,7 +2,9 @@
 
 Le QR contient : <page de vérification>#<données>.<signature>.
 La partie après « # » n'est pas envoyée au serveur. Le téléphone du demandeur
-n'y figure pas. La clé privée reste sur l'appareil : jamais dans Git ni l'APK.
+n'y figure pas. Les clés privées restent sur l'appareil : jamais dans Git ni l'APK.
+Chaque appareil signe avec sa propre clé ; le responsable valide l'appareil
+(voir appareils.py), et la page ne connaît que la clé principale.
 """
 from __future__ import annotations
 
@@ -58,8 +60,26 @@ def _b64(octets: bytes) -> str:
     return base64.urlsafe_b64encode(octets).decode().rstrip("=")
 
 
+def dossier_cles() -> Path:
+    return config.dossier_sorties().parent
+
+
+def ecrire_secret(chemin: Path, texte: str) -> None:
+    """Écrit un fichier privé (lisible par l'application seule), de façon atomique."""
+    chemin.parent.mkdir(parents=True, exist_ok=True)
+    temporaire = chemin.with_name(chemin.name + ".tmp.secret")
+    descripteur = os.open(temporaire, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(descripteur, "w") as f:
+        f.write(texte)
+    os.replace(temporaire, chemin)
+
+
+def nouvelle_cle() -> int:
+    return secrets.randbelow(_N - 1) + 1
+
+
 def fichier_cle() -> Path:
-    return config.dossier_sorties().parent / "cle_qr_privee.secret"
+    return dossier_cles() / "cle_qr_privee.secret"
 
 
 def cle_privee() -> int:
@@ -67,30 +87,26 @@ def cle_privee() -> int:
     chemin = fichier_cle()
     if chemin.is_file():
         return int(chemin.read_text().strip(), 16)
-    d = secrets.randbelow(_N - 1) + 1
-    chemin.parent.mkdir(parents=True, exist_ok=True)
-    descripteur = os.open(chemin, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-    with os.fdopen(descripteur, "w") as f:
-        f.write(f"{d:064x}")
+    d = nouvelle_cle()
+    ecrire_secret(chemin, f"{d:064x}")
     return d
 
 
-def cle_publique() -> str:
-    """Clé à coller dans verification.html (elle n'est pas secrète)."""
-    x, y = _multiplier(cle_privee(), _G)
+def publique(d: int) -> str:
+    x, y = _multiplier(d, _G)
     return _b64(b"\x04" + x.to_bytes(32, "big") + y.to_bytes(32, "big"))
 
 
-def publier_cle(dossier: Path) -> None:
-    """Écrit la clé publique à côté des documents, pour pouvoir la copier."""
-    (Path(dossier) / "cle_publique_qr.txt").write_text(cle_publique() + "\n")
+def cle_publique() -> str:
+    """Clé publique de cet appareil."""
+    return publique(cle_privee())
 
 
-def signer(message: bytes) -> bytes:
-    d = cle_privee()
+def signer(message: bytes, d: int | None = None) -> bytes:
+    d = cle_privee() if d is None else d
     z = int.from_bytes(hashlib.sha256(message).digest(), "big")
     while True:
-        k = secrets.randbelow(_N - 1) + 1
+        k = nouvelle_cle()
         r = _multiplier(k, _G)[0] % _N
         s = pow(k, -1, _N) * (z + r * d) % _N
         if r and s:
@@ -110,7 +126,13 @@ def adresse(partie) -> str:
     if "defunt_nom" in partie.contexte:
         donnees["d"] = partie.contexte["defunt_nom"]
     charge = _b64(json.dumps(donnees, ensure_ascii=False, separators=(",", ":")).encode())
-    return f"{URL_VERIFICATION}#{charge}.{_b64(signer(charge.encode()))}"
+    from autorisations import appareils  # import tardif : évite une boucle d'imports
+
+    morceaux = [charge, _b64(signer(charge.encode())), cle_publique()]
+    certificat = appareils.certificat()
+    if certificat:
+        morceaux.append(certificat)
+    return f"{URL_VERIFICATION}#{'.'.join(morceaux)}"
 
 
 def image(partie) -> io.BytesIO:

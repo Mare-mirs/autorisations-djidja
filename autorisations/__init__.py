@@ -7,4 +7,4 @@ Le paquet se lit en deux temps :
   document Word, sans jamais dépendre de l'interface ;
 - `autorisations.interface` est l'application Kivy (Android et ordinateur).
 """
-__version__ = "0.4.0"
+__version__ = "0.5.0"

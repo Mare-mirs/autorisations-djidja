@@ -4,7 +4,7 @@ package.name = autorisationsmairiedjidja
 package.domain = org.mairie.djidja
 source.dir = .
 source.include_exts = py,kv,png,jpg,ico,docx,json,txt,md,ttf,atlas
-version = 0.4.0
+version = 0.5.0
 
 requirements = python3,kivy==2.2.1,kivymd==1.1.1,python-docx==1.1.2,segno,lxml,pillow,typing_extensions,pyjnius,android
 

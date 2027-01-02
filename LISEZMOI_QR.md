@@ -1,27 +1,27 @@
-# QR code de vérification (proposition)
+# QR code de vérification
 
-Branche à relire avant de la fusionner.
+Le téléphone **responsable** garde la clé principale et valide les autres appareils.
+La page de vérification ne reçoit que la clé principale **publique**, une seule fois.
 
-## Installer
-1. Récupérer la branche : `git fetch && git checkout qr-code`
-2. `pip install segno`, puis `pytest`
-3. Publier `verification.html` sur une adresse **https**.
-4. Mettre cette adresse dans `URL_VERIFICATION` (`autorisations/qr.py`).
-5. Générer un document d'essai, copier le contenu de `cle_publique_qr.txt`
-   entre guillemets dans `const CLES = [...]` de `verification.html`, republier.
-6. Reconstruire l'APK, puis scanner un document imprimé.
+## Mise en route (téléphone responsable)
+1. Menu → **Appareils et QR code** → **Devenir responsable**.
+2. **Copie de secours** (10 chiffres minimum) : la garder hors du téléphone, code à part.
+3. **Partager la clé principale (publique)** et la coller dans `const CLES` de la page.
 
-Sur Android : Menu → **Partager la clé QR**, puis envoyez le fichier.
+## Ajouter un appareil
+1. Sur le nouvel appareil : **Demander la validation**, envoyer le fichier au responsable.
+2. Responsable : **Valider un appareil**, comparer le code affiché, **AUTORISER**, renvoyer le fichier.
+3. Nouvel appareil : **Ouvrir la validation reçue**.
+
+## Bloquer un appareil perdu
+Ajouter son code dans `const BLOQUES` de la page, par exemple `["A1B2-C3D4"]`.
+Tous les documents de cet appareil sont alors refusés.
 
 ## Limites
-- Le QR code est créé à la génération, donc **avant la signature** : « Document produit par l’application »
-  veut dire « produit par l'application », pas « signé par le Maire ou le SE ».
-- Les documents déjà délivrés n'ont pas de QR code.
+- Les documents créés avant la validation restent « non validés » : les refaire.
+- Le QR code est créé avant la signature : il prouve que le document vient d'un
+  appareil validé, pas que le Maire ou le SE a signé.
 - La page ne sait pas si une autorisation a été annulée.
 - Un vrai QR code peut être recopié : toujours comparer avec le papier.
-- Réinstaller l'application crée une nouvelle clé. Ajouter la nouvelle clé à la
-  liste en gardant l'ancienne.
-- Qui possède la clé privée peut fabriquer des QR valides : protéger le téléphone.
-- Les informations sont lisibles dans le QR (pas le téléphone du demandeur).
+- Qui obtient la clé principale peut valider n'importe quel appareil.
 - La signature est écrite en Python simple : à faire relire avant un usage officiel.
-- L'APK n'a pas été construit ni testé sur téléphone.

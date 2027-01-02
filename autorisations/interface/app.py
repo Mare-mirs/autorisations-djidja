@@ -569,23 +569,123 @@ class AutorisationsApp(App):
             ("Ouvrir un fichier…", self._ouvrir_document, "#6D28D9"),
             ("Sauvegarder mes données", self._sauvegarder, "#D9480F"),
             ("Restaurer une sauvegarde", self._restaurer, "#C2255C"),
-            ("Partager la clé QR", self._partager_cle_qr, INFO),
+            ("Appareils et QR code", self._menu_appareils, INFO),
             ("Code de verrouillage", self._gerer_code, GRIS),
             ("FERMER", None, sombre(FOND, .5)),
         ], accent=self.accent).open()
 
-    def _partager_cle_qr(self, *_):
-        """Partage la clé PUBLIQUE, à coller dans la page de vérification."""
-        from autorisations import partage, qr
-        try:
-            dossier = config.dossier_sorties()
-            dossier.mkdir(parents=True, exist_ok=True)
-            qr.publier_cle(dossier)
-            ok, message = partage.partager_fichier(dossier / "cle_publique_qr.txt", "text/plain")
-        except Exception as e:
-            ok, message = False, str(e)
+    # ---------------- appareils autorisés (QR code) ----------------
+    def _menu_appareils(self, *_):
+        from autorisations import appareils
+        if appareils.est_responsable():
+            etat = "Cet appareil est le RESPONSABLE."
+            boutons = [
+                ("Valider un appareil", self._ouvrir_fichier_appareil, VERT_FONCE),
+                ("Partager la clé principale (publique)", self._partager_cle_principale, INFO),
+                ("Copie de secours", self._saisir_secours, "#D9480F"),
+            ]
+        else:
+            etat = ("Cet appareil est validé." if appareils.certificat()
+                    else "Cet appareil n'est pas encore validé.")
+            boutons = [
+                ("Demander la validation", self._demander_validation, VERT_FONCE),
+                ("Ouvrir la validation reçue", self._ouvrir_fichier_appareil, INFO),
+                ("Devenir responsable", self._confirmer_responsable, "#6D28D9"),
+                ("Restaurer la copie de secours", self._ouvrir_fichier_appareil, "#D9480F"),
+            ]
+        boutons.append(("FERMER", None, GRIS))
+        self._montrer_dialogue("Appareils et QR code",
+                               f"{etat}\nCode de cet appareil : {appareils.mon_code()}", boutons)
+
+    def _partager_texte(self, chemin):
+        from autorisations import partage
+        ok, message = partage.partager_fichier(chemin, "text/plain")
         if not ok:
-            self._montrer_dialogue("Partage impossible", message)
+            self._montrer_dialogue("Partage impossible", f"{message}\n\nFichier : {chemin}")
+
+    def _demander_validation(self, *_):
+        from autorisations import appareils
+        self._partager_texte(appareils.creer_demande())
+
+    def _confirmer_responsable(self, *_):
+        self._montrer_dialogue(
+            "Devenir responsable ?",
+            "Un seul téléphone doit être responsable : celui qui valide les autres.",
+            [("ANNULER", None, GRIS), ("CONFIRMER", self._devenir_responsable, VERT_FONCE)])
+
+    def _devenir_responsable(self, *_):
+        from autorisations import appareils
+        appareils.devenir_responsable()
+        self._montrer_dialogue(
+            "Vous êtes le responsable",
+            "Faites maintenant une copie de secours, puis envoyez la clé principale "
+            "publique pour la page de vérification.",
+            [("PLUS TARD", None, GRIS), ("COPIE DE SECOURS", self._saisir_secours, VERT_FONCE)])
+
+    def _partager_cle_principale(self, *_):
+        from autorisations import appareils
+        self._partager_texte(appareils.publier_cle_principale())
+
+    def _saisir_secours(self, *_):
+        dialogues.SaisieCode(
+            "Code de la copie de secours", self.accent, "CRÉER", self._creer_secours,
+            consigne="10 chiffres minimum. Notez-le : sans lui, la copie est inutilisable.")
+
+    def _creer_secours(self, code):
+        from autorisations import appareils
+        try:
+            chemin = appareils.creer_secours(code)
+        except appareils.ErreurAppareil as e:
+            return str(e)
+        Clock.schedule_once(lambda _dt: self._partager_texte(chemin), 0)
+        return ""
+
+    def _ouvrir_fichier_appareil(self, *_):
+        from autorisations import partage
+        if config.EST_ANDROID:
+            partage.choisir_fichier(self._cache / "appareil.txt", self._lire_fichier_appareil,
+                                    self._echec_ouverture)
+            return
+        dialogues.FenetreFichiers([".txt"], self._lire_fichier_appareil,
+                                  debut=config.dossier_sorties(), titre="Choisir le fichier reçu").open()
+
+    def _lire_fichier_appareil(self, chemin):
+        from autorisations import appareils
+        try:
+            genre, contenu = appareils.lire_fichier(Path(chemin))
+            if genre == "demande":
+                if not appareils.est_responsable():
+                    raise appareils.ErreurAppareil("Seul le téléphone responsable peut valider.")
+                self._montrer_dialogue(
+                    "Autoriser cet appareil ?",
+                    f"Code : {appareils.code_appareil(contenu[0])}\n\nDemandez ce code à la personne "
+                    "et validez seulement s'il est identique.",
+                    [("REFUSER", None, GRIS),
+                     ("AUTORISER", lambda *_: self._autoriser(contenu[0]), VERT_FONCE)])
+            elif genre == "validation":
+                appareils.importer_validation(*contenu)
+                self._montrer_dialogue("Appareil validé",
+                                       "Les prochains documents seront reconnus.")
+            else:
+                dialogues.SaisieCode(
+                    "Code de la copie de secours", self.accent, "RESTAURER",
+                    lambda code: self._restaurer_secours(contenu, code))
+        except appareils.ErreurAppareil as e:
+            self._montrer_dialogue("Impossible", str(e))
+
+    def _autoriser(self, cle):
+        from autorisations import appareils
+        self._partager_texte(appareils.valider(cle))
+
+    def _restaurer_secours(self, contenu, code):
+        from autorisations import appareils
+        try:
+            appareils.restaurer_secours(contenu, code)
+        except appareils.ErreurAppareil as e:
+            return str(e)
+        Clock.schedule_once(
+            lambda _dt: self._montrer_dialogue("Restauré", "Cet appareil est le responsable."), 0)
+        return ""
 
     def _menu_repertoire(self, *_):
         ecrans.ouvrir_repertoire(self.accent, "nom", on_changement=self._changed)

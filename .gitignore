@@ -12,6 +12,11 @@ bin/
 # Outputs / donnees generees
 *.secret
 cle_publique_qr.txt
+cle_principale_qr.txt
+demande_appareil.txt
+validation_appareil.txt
+SECOURS_cle_principale.txt
+appareils_valides.txt
 sorties/
 *.log
 

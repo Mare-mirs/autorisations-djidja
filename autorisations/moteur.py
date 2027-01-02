@@ -449,7 +449,7 @@ def _ajouter_qr(doc, partie: Partie) -> None:
         png = qr.image(partie)
         paragraphe = doc.add_paragraph()
         paragraphe.paragraph_format.space_after = 0
-        paragraphe.add_run().add_picture(png, width=Cm(3))
+        paragraphe.add_run().add_picture(png, width=Cm(3.5))
     except Exception:
         journal().exception("QR code non ajouté")
 
@@ -495,11 +495,6 @@ def generer(pret: DocumentPret, dossier: Path | None = None) -> Resultat:
     dossier.mkdir(parents=True, exist_ok=True)
     chemin = _chemin_libre(dossier / pret.nom_fichier)
     doc.save(str(chemin))
-    try:
-        from autorisations import qr
-        qr.publier_cle(dossier)
-    except Exception:
-        journal().exception("Clé publique du QR non écrite")
     meta = sauvegarder_meta(chemin, {
         "version": 1,
         "application": __version__,
