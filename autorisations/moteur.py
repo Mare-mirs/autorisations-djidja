@@ -454,6 +454,19 @@ def _ajouter_qr(doc, partie: Partie) -> None:
         journal().exception("QR code non ajouté")
 
 
+def _ajouter_filigrane(doc, elements) -> None:
+    """Ancre le filigrane au titre de la page ; une panne ne bloque pas le document."""
+    try:
+        from docx.text.paragraph import Paragraph
+
+        from autorisations import filigrane
+        paragraphes = [e for e in elements if e.tag == qn("w:p")]
+        titres = [e for e in paragraphes if "AUTORISATION" in Paragraph(e, doc._body).text]
+        filigrane.ajouter(Paragraph((titres or paragraphes)[0], doc._body))
+    except Exception:
+        journal().exception("Filigrane non ajouté")
+
+
 def generer(pret: DocumentPret, dossier: Path | None = None) -> Resultat:
     """Écrit le document Word de `pret` et son enregistrement.
 
@@ -468,8 +481,10 @@ def generer(pret: DocumentPret, dossier: Path | None = None) -> Resultat:
     for rang, partie in enumerate(pret.parties):
         if rang:
             _nouvelle_page(fin, en_tete)
-        for el in _elements(partie):
+        elements = list(_elements(partie))
+        for el in elements:
             fin.addprevious(el)
+        _ajouter_filigrane(doc, elements)
         _ajouter_qr(doc, partie)
 
     seul = len(pret.parties) == 1

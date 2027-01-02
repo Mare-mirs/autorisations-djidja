@@ -1,6 +1,6 @@
 [project]
 name = "autorisations-djidja"
-version = "0.3.0"
+version = "0.4.0"
 description = "Générateur Android d'autorisations officielles pour la Mairie de Djidja (Bénin)"
 requires-python = ">=3.10"
 dependencies = [
