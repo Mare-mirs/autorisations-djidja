@@ -11,9 +11,7 @@ Branche à relire avant de la fusionner.
    entre guillemets dans `const CLES = [...]` de `verification.html`, republier.
 6. Reconstruire l'APK, puis scanner un document imprimé.
 
-Sur Android, `cle_publique_qr.txt` est dans le dossier privé de l'application :
-il faut l'en extraire (par exemple avec une version de développement et `adb`),
-ou ajouter un bouton « Partager la clé » (non inclus).
+Sur Android : Menu → **Partager la clé QR**, puis envoyez le fichier.
 
 ## Limites
 - Le QR code est créé à la génération, donc **avant la signature** : « Document produit par l’application »

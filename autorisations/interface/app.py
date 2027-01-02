@@ -569,9 +569,23 @@ class AutorisationsApp(App):
             ("Ouvrir un fichier…", self._ouvrir_document, "#6D28D9"),
             ("Sauvegarder mes données", self._sauvegarder, "#D9480F"),
             ("Restaurer une sauvegarde", self._restaurer, "#C2255C"),
+            ("Partager la clé QR", self._partager_cle_qr, INFO),
             ("Code de verrouillage", self._gerer_code, GRIS),
             ("FERMER", None, sombre(FOND, .5)),
         ], accent=self.accent).open()
+
+    def _partager_cle_qr(self, *_):
+        """Partage la clé PUBLIQUE, à coller dans la page de vérification."""
+        from autorisations import partage, qr
+        try:
+            dossier = config.dossier_sorties()
+            dossier.mkdir(parents=True, exist_ok=True)
+            qr.publier_cle(dossier)
+            ok, message = partage.partager_fichier(dossier / "cle_publique_qr.txt", "text/plain")
+        except Exception as e:
+            ok, message = False, str(e)
+        if not ok:
+            self._montrer_dialogue("Partage impossible", message)
 
     def _menu_repertoire(self, *_):
         ecrans.ouvrir_repertoire(self.accent, "nom", on_changement=self._changed)
